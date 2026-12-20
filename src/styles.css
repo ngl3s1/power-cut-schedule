@@ -582,6 +582,7 @@ svg { display: block; }
 }
 .plan-alert b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .plan-alert-mine { font-weight: 800; color: var(--plan-ink); }
+.plan-alert-src { font-weight: 600; color: var(--plan-ink); }
 .plan-alert > span { min-width: 0; }
 
 .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
@@ -630,12 +631,15 @@ svg { display: block; }
 .pq.is-mine { background: var(--sun); border-color: var(--sun); color: var(--on-sun); }
 .pq.is-mine small { color: var(--on-sun); opacity: .82; }
 
+/* Футер картки завжди дворівневий: (1) бейджі джерел + час публікації, (2) посилання.
+   Так картки з різними назвами каналів виглядають однаково. */
 .pitem-foot {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
-  margin-top: auto; padding-top: 2px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  margin-top: auto; padding-top: 4px;
   font-size: 12.5px; font-weight: 500; color: var(--mut); font-variant-numeric: tabular-nums;
 }
-.pitem-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.pitem-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; min-width: 0; }
+.pitem-pub { white-space: nowrap; }
 .psrc {
   display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
   padding: 2px 8px 2px 7px; border-radius: 999px;
@@ -643,6 +647,10 @@ svg { display: block; }
   font-size: 11.5px; font-weight: 700; line-height: 1.45; color: var(--ink-2);
 }
 .psrc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2aabee; flex: none; }
+/* однакове вікно підтвердили обидва канали — обидва бейджі підсвічуються */
+.psrc.is-dup { background: var(--plan-soft); border-color: var(--plan-line); color: var(--plan-ink); }
+.psrc.is-dup::before { background: var(--plan); }
+.pitem-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .pitem-link {
   display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
   color: var(--plan-ink); font-weight: 700; text-decoration: none;
@@ -709,6 +717,11 @@ svg { display: block; }
   font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--plan-ink);
 }
 .hplan-arrow { font-size: 12px; opacity: .7; }
+.hplan-src {
+  padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  background: var(--card); border: 1px solid var(--plan-line); color: var(--plan-ink);
+  font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; line-height: 1.5;
+}
 .hplan.is-now { background: var(--plan-solid); border-color: var(--plan-solid); color: #fff; }
 .hplan.is-now .hplan-tag { color: #fff; }
 .hplan.is-past { opacity: .66; border-style: dashed; background: transparent; }

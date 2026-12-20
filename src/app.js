@@ -172,20 +172,39 @@
     });
     return out;
   }
-  function plansForSelectedToday(today) {
-    var list = tgMessages.filter(function (m) { return m.date === today && isMineMsg(m); }).sort(cmpMsg);
-    // якщо обидва канали опублікували те саме вікно для тієї самої черги/підчерг — у картці «Моя черга»
-    // показуємо його один раз (першим іде повідомлення офіційного каналу)
-    var seen = {}, out = [];
-    list.forEach(function (m) {
-      var subs = [];
-      m.queues.forEach(function (q) { if (q.n === state.queue) subs = subs.concat(q.subs); });
-      var sig = m.start + '|' + m.end + '|' + (subs.length ? subs.slice().sort().join(',') : 'all');
-      if (seen[sig]) return;
-      seen[sig] = true;
-      out.push(m);
+  // ---- групування повідомлень обох каналів: однакове вікно + ті самі черги/підчерги = один запис із кількома джерелами
+  function tgChannelRank(m) {
+    for (var i = 0; i < tgChannels.length; i++) if (tgChannels[i].username === m.channel) return i;
+    return 99;
+  }
+  function cmpPlanned(a, b) {
+    return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.a - b.a) || (tgChannelRank(a) - tgChannelRank(b)) || (a.id - b.id);
+  }
+  function msgQueuesKey(m) {
+    return m.queues.map(function (q) { return q.n + ':' + q.subs.slice().sort().join(','); }).sort().join(';');
+  }
+  function planKey(m) { return m.date + '|' + m.start + '|' + m.end + '|' + msgQueuesKey(m); }
+  function groupPlanned(list) {
+    var map = {}, groups = [];
+    list.slice().sort(cmpPlanned).forEach(function (m) {
+      var k = planKey(m), g = map[k];
+      if (!g) { g = { key: k, m: m, sources: [] }; map[k] = g; groups.push(g); }
+      // від одного каналу беремо перше (найраніше) повідомлення про це вікно
+      var seenCh = g.sources.some(function (s) { return s.channel === m.channel; });
+      if (!seenCh) g.sources.push(m);
     });
-    return out;
+    return groups;
+  }
+  function groupChannelNames(g) {
+    var names = [];
+    g.sources.forEach(function (s) {
+      var n = tgShortTitle(tgOf(s));
+      if (names.indexOf(n) === -1) names.push(n);
+    });
+    return names;
+  }
+  function heroPlanGroups(today) {
+    return groupPlanned(tgMessages.filter(function (m) { return m.date === today && isMineMsg(m); }));
   }
 
   /**
@@ -440,21 +459,25 @@
 
     // планові відключення з Telegram для вибраної черги/підчерги на сьогодні (за Києвом)
     var today = kyivToday(now);
-    var plans = plansForSelectedToday(today);
+    var planGroups = heroPlanGroups(today);
+    var plans = planGroups.map(function (g) { return g.m; });
     var planBars = plans.map(function (m) { return barSpans(m, 'hplanbar'); }).join('');
     var planRow = '';
     if (tgMessages.length) {
       if (!plans.length) {
         planRow = '<div class="winrow hplanrow"><span class="winlab"><i class="pdot"></i>Планові (Telegram)</span>' +
-          '<span class="hplan-empty">На сьогодні для ' + (state.sub ? 'підчерги ' + esc(state.sub) : 'черги ' + q.n) + ' у каналі не повідомляли</span></div>';
+          '<span class="hplan-empty">На сьогодні для ' + (state.sub ? 'підчерги ' + esc(state.sub) : 'черги ' + q.n) + ' у каналах не повідомляли</span></div>';
       } else {
         planRow = '<div class="winrow hplanrow"><span class="winlab"><i class="pdot"></i>Планові (Telegram)</span><div class="hplans">' +
-          plans.map(function (m) {
+          planGroups.map(function (g) {
+            var m = g.m;
             var pst = planStatus(m, today, t);
             var pcls = pst === 'now' ? 'is-now' : pst === 'past' ? 'is-past' : 'is-next';
             var ptag = pst === 'now' ? (live ? 'триває зараз' : 'триває') : pst === 'past' ? 'вже минуло' : 'заплановано';
-            return '<a class="hplan ' + pcls + '" href="' + esc(m.url) + '" target="_blank" rel="noopener" title="Повідомлення Херсонобленерго в Telegram · опубліковано ' + esc(m.pubLabel) + '">' +
-              '<span class="hplan-time">' + esc(planTime(m)) + '</span><span class="hplan-tag">' + ptag + '</span><span class="hplan-arrow" aria-hidden="true">↗</span></a>';
+            var names = groupChannelNames(g);
+            return '<a class="hplan ' + pcls + '" href="' + esc(g.sources[0].url) + '" target="_blank" rel="noopener" title="Джерела: ' + esc(names.join(', ')) + ' · опубліковано ' + esc(g.sources[0].pubLabel) + '">' +
+              '<span class="hplan-time">' + esc(planTime(m)) + '</span><span class="hplan-tag">' + ptag + '</span>' +
+              (names.length > 1 ? '<span class="hplan-src">2 канали</span>' : '<span class="hplan-arrow" aria-hidden="true">↗</span>') + '</a>';
           }).join('') + '</div></div>';
       }
     }
@@ -625,7 +648,8 @@
   }
 
   // ------------------------------------------------------------------ рендер: планові відключення (Telegram)
-  function pitemHtml(m, opts) {
+  function pitemHtml(g, opts) {
+    var m = g.m, sources = g.sources;
     var st = opts.archive ? 'past' : planStatus(m, opts.today, opts.t);
     var mine = msgApplies(m, state.queue, state.sub);
     var qhtml = m.queues.map(function (q) {
@@ -642,14 +666,36 @@
       else { tag = 'заплановано'; tagCls = 'is-next'; }
     }
     var stateCls = opts.archive ? 'is-arch' : ('is-' + (st === 'now' ? 'now' : st === 'past' ? 'past' : 'next'));
-    var ch = tgOf(m), chTitle = tgCleanTitle(ch.title);
+
+    // джерела: якщо однакове вікно опублікували обидва канали — обидва бейджі підсвічуються на одній картці
+    var multi = sources.length > 1;
+    var badges = sources.map(function (src) {
+      var ch = tgOf(src);
+      return '<span class="psrc' + (multi ? ' is-dup' : '') + '" title="' + esc(tgCleanTitle(ch.title)) +
+        (multi ? ' · підтверджено обома каналами' : '') + ' · опубліковано ' + esc(src.pubLabel) + '">' + esc(tgShortTitle(ch)) + '</span>';
+    }).join('');
+    // найраніша публікація (хто першим повідомив)
+    var earliest = sources.slice().sort(function (a, b) {
+      var ka = (a.pubDate || '') + ' ' + (a.pubHhmm || ''), kb = (b.pubDate || '') + ' ' + (b.pubHhmm || '');
+      return ka < kb ? -1 : ka > kb ? 1 : 0;
+    })[0];
+    var pubTitle = sources.map(function (s) { return tgShortTitle(tgOf(s)) + ' — ' + s.pubLabel; }).join('; ');
+    var linksHtml;
+    if (multi) {
+      linksHtml = '<span class="pitem-links">' + sources.map(function (src) {
+        var ch = tgOf(src);
+        return '<a class="pitem-link" href="' + esc(src.url) + '" target="_blank" rel="noopener" title="Пост «' + esc(tgCleanTitle(ch.title)) + '» від ' + esc(src.pubLabel) + '">' + esc(tgShortTitle(ch)) + ' ↗</a>';
+      }).join('') + '</span>';
+    } else {
+      linksHtml = '<a class="pitem-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">Повідомлення в Telegram ↗</a>';
+    }
     return '<article class="pitem ' + stateCls + (mine ? ' is-mine' : '') + '">' +
       '<div class="pitem-head"><span class="pitem-time">' + esc(planTime(m)) + '</span>' +
         (opts.archive ? '' : '<span class="pstatus ' + tagCls + '">' + tag + '</span>') + '</div>' +
       '<div class="pitem-queues">' + qhtml + '</div>' +
-      '<div class="pitem-foot"><span class="pitem-meta"><span class="psrc" title="Джерело: ' + esc(chTitle) + '">' + esc(tgShortTitle(ch)) + '</span>' +
-        '<span>Опубліковано ' + esc(m.pubLabel) + '</span></span>' +
-        '<a class="pitem-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">Повідомлення в Telegram ↗</a></div>' +
+      '<div class="pitem-foot"><div class="pitem-meta">' + badges +
+        '<span class="pitem-pub" title="' + esc(pubTitle) + '">Опубліковано ' + esc(earliest.pubLabel) + '</span></div>' +
+        linksHtml + '</div>' +
     '</article>';
   }
 
@@ -662,52 +708,51 @@
     var t = shownMin();
     if (!tgMessages.length) {
       if (dateEl) dateEl.textContent = 'Планові відключення';
-      bodyEl.innerHTML = '<div class="plan-empty"><b>Даних поки немає</b><span>Моніторинг каналу ще не додав жодного повідомлення про планові відключення.</span></div>';
+      bodyEl.innerHTML = '<div class="plan-empty"><b>Даних поки немає</b><span>Моніторинг каналів ще не додав жодного повідомлення про планові відключення.</span></div>';
       return;
     }
-    var upcoming = tgMessages.filter(function (m) { return m.date >= today; }).sort(cmpMsg);
-    var past = tgMessages.filter(function (m) { return m.date < today; });
+    // однакові вікна з обох каналів обʼєднуються в одну картку (всередині — обидва джерела)
+    var upcomingMsgs = tgMessages.filter(function (m) { return m.date >= today; });
+    var upcomingGroups = groupPlanned(upcomingMsgs);
+    var pastGroups = groupPlanned(tgMessages.filter(function (m) { return m.date < today; }));
     if (dateEl) dateEl.textContent = 'Сьогодні, ' + dateLabelShort(today);
     var prevArc = bodyEl.querySelector('#planArchive');
     var arcOpen = prevArc ? prevArc.open : null;
 
     var html = '';
-    if (upcoming.length) {
-      var active = upcoming.filter(function (m) { return m.date === today && planStatus(m, today, t) === 'now'; });
-      if (active.length) {
-        // однакові вікна від обох каналів показуємо в попередженні один раз
-        var seenActive = {}, parts = [];
-        active.forEach(function (m) {
-          var sig = planTime(m) + '|' + m.queues.map(function (q) { return q.n + ':' + q.subs.join(','); }).sort().join(';');
-          if (seenActive[sig]) return;
-          seenActive[sig] = true;
-          var qs = m.queues.map(function (q) { return q.n; });
-          parts.push('<b>' + esc(planTime(m)) + '</b> — ' + esc(queueNames(qs)) + ' до ' + fmt(m.b % 1440) +
-            (msgApplies(m, state.queue, state.sub) ? ' <span class="plan-alert-mine">· ваша черга</span>' : ''));
+    if (upcomingGroups.length) {
+      var activeGroups = groupPlanned(tgMessages.filter(function (m) { return m.date === today && planStatus(m, today, t) === 'now'; }));
+      if (activeGroups.length) {
+        var parts = activeGroups.map(function (g) {
+          var m = g.m, qs = m.queues.map(function (q) { return q.n; });
+          var names = groupChannelNames(g);
+          return '<b>' + esc(planTime(m)) + '</b> — ' + esc(queueNames(qs)) + ' до ' + fmt(m.b % 1440) +
+            (msgApplies(m, state.queue, state.sub) ? ' <span class="plan-alert-mine">· ваша черга</span>' : '') +
+            (names.length > 1 ? ' <span class="plan-alert-src">· обидва канали: ' + esc(names.join(', ')) + '</span>' : '');
         });
         html += '<div class="plan-alert"><i></i><span>' + (live ? 'Зараз триває' : 'О ' + fmt(t) + ' триває') +
           ' планове відключення: ' + parts.join('; ') + '</span></div>';
       }
-      html += '<div class="plist">' + upcoming.map(function (m) {
-        return pitemHtml(m, { today: today, t: t, live: live, archive: false });
+      html += '<div class="plist">' + upcomingGroups.map(function (g) {
+        return pitemHtml(g, { today: today, t: t, live: live, archive: false });
       }).join('') + '</div>';
     } else {
       html += '<div class="plan-empty"><b>На сьогодні повідомлень про планові відключення ще немає</b>' +
         '<span>Останнє оновлення даних: ' + esc(TG.fetched_label || '—') + '. Нижче — повідомлення за попередні дні.</span></div>';
     }
-    if (past.length) {
+    if (pastGroups.length) {
       var dates = [];
-      past.forEach(function (m) { if (dates.indexOf(m.date) === -1) dates.push(m.date); });
+      pastGroups.forEach(function (g) { if (dates.indexOf(g.m.date) === -1) dates.push(g.m.date); });
       dates.sort().reverse();
       var arch = dates.map(function (d) {
-        var list = past.filter(function (m) { return m.date === d; }).sort(cmpMsg);
+        var list = pastGroups.filter(function (g) { return g.m.date === d; });
         return '<div class="pday"><h4 class="pday-title">' + esc(dayTitle(d)) + '<span>' + list.length + ' ' +
-          plural(list.length, 'повідомлення', 'повідомлення', 'повідомлень') + '</span></h4>' +
-          '<div class="plist">' + list.map(function (m) { return pitemHtml(m, { today: today, t: t, live: live, archive: true }); }).join('') + '</div></div>';
+          plural(list.length, 'вікно', 'вікна', 'вікон') + '</span></h4>' +
+          '<div class="plist">' + list.map(function (g) { return pitemHtml(g, { today: today, t: t, live: live, archive: true }); }).join('') + '</div></div>';
       }).join('');
-      var isOpen = arcOpen === null ? !upcoming.length : arcOpen;
+      var isOpen = arcOpen === null ? !upcomingGroups.length : arcOpen;
       html += '<details class="plan-archive" id="planArchive"' + (isOpen ? ' open' : '') + '><summary>Попередні дні' +
-        '<span class="parc-count">' + past.length + ' ' + plural(past.length, 'повідомлення', 'повідомлення', 'повідомлень') + ' · ' +
+        '<span class="parc-count">' + pastGroups.length + ' ' + plural(pastGroups.length, 'вікно', 'вікна', 'вікон') + ' · ' +
         dates.length + ' ' + plural(dates.length, 'день', 'дні', 'днів') + '</span>' +
         '<span class="parc-chev" aria-hidden="true">' + CHEV_SVG + '</span></summary>' +
         '<div class="plan-archive-body">' + arch + '</div></details>';
@@ -731,7 +776,7 @@
     var nextDay = (t + st.rem) >= 1440 - 1e-6;
     var wins = q.ranges.map(function (r) { return winStateCls(r, t); }).join(',');
     var today = kyivToday(now);
-    var plans = plansForSelectedToday(today).map(function (m) { return m.id + ':' + planStatus(m, today, t); }).join(',');
+    var plans = heroPlanGroups(today).map(function (g) { return g.key + ':' + planStatus(g.m, today, t) + ':' + g.sources.length; }).join(',');
     return [today, state.queue, state.sub || '', st.off ? 1 : 0, fmt(change), nextDay ? 1 : 0, fmt(Math.floor(t)), wins, plans, tgMessages.length].join('|');
   }
 
@@ -811,17 +856,16 @@
     hl.hidden = false;
     hl.style.left = (min / 14.4) + '%';
     var today = kyivToday(now);
-    var planLines = [], seenPlan = {};
-    tgMessages.forEach(function (m) {
-      if (m.date !== today) return;
+    var planLines = [];
+    groupPlanned(tgMessages.filter(function (m) { return m.date === today; })).forEach(function (g) {
+      var m = g.m;
       var inside = (min >= m.a && min < Math.min(m.b, 1440)) || (m.b > 1440 && min < m.b - 1440);
       if (!inside) return;
+      var names = groupChannelNames(g);
       m.queues.forEach(function (qq) {
         if (qq.n !== q.n) return;
-        var sig = planTime(m) + '|' + (qq.subs.length ? qq.subs.slice().sort().join(',') : 'all');
-        if (seenPlan[sig]) return;
-        seenPlan[sig] = true;
-        planLines.push('<span class="tip-plan">● планове: ' + esc(planTime(m)) + ' (' + esc(subsLabel(qq.subs)) + ')</span>');
+        planLines.push('<span class="tip-plan">● планове: ' + esc(planTime(m)) + ' (' + esc(subsLabel(qq.subs)) + ')' +
+          (names.length > 1 ? ' · обидва канали' : '') + '</span>');
       });
     });
     el.tip.innerHTML = '<b>' + fmt(min) + '</b> · Черга ' + q.n + '<br><span>' +
