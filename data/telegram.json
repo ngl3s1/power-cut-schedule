@@ -1,0 +1,1128 @@
+{
+ "channels": [
+  {
+   "username": "yaroslavshanko",
+   "title": "Шанько Ярослав - Офіційна сторінка",
+   "url": "https://t.me/yaroslavshanko"
+  },
+  {
+   "username": "kherson_resident_news",
+   "title": "Херсонець 🇺🇦",
+   "url": "https://t.me/kherson_resident_news"
+  }
+ ],
+ "fetched_at": "2026-12-20T21:08:48+02:00",
+ "fetched_label": "20.12.2026 21:08",
+ "updated": {
+  "yaroslavshanko": "20.12.2026 21:08",
+  "kherson_resident_news": "20.12.2026 21:08"
+ },
+ "messages": [
+  {
+   "channel": "kherson_resident_news",
+   "id": 17292,
+   "url": "https://t.me/kherson_resident_news/17292",
+   "published_utc": "2026-12-14T15:58:13+00:00",
+   "published_kyiv": "2026-12-14T17:58:13+02:00",
+   "published_date": "2026-12-14",
+   "published_hhmm": "17:58",
+   "published_label": "14.12 о 17:58",
+   "date": "2026-12-14",
+   "start": "18:00",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 18:00⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й очереди (подгруппы 3.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/gpv.xls\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17294,
+   "url": "https://t.me/kherson_resident_news/17294",
+   "published_utc": "2026-12-14T17:53:53+00:00",
+   "published_kyiv": "2026-12-14T19:53:53+02:00",
+   "published_date": "2026-12-14",
+   "published_hhmm": "19:53",
+   "published_label": "14.12 о 19:53",
+   "date": "2026-12-14",
+   "start": "20:00",
+   "end": "23:00",
+   "queues": [
+    {
+     "n": 2,
+     "subs": [
+      "2.3"
+     ]
+    },
+    {
+     "n": 3,
+     "subs": [
+      "3.2"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 20:00⏱️ до 23:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й и 3-й очередей (подгрупп 2.3 и 3.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/gpv.xls\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17297,
+   "url": "https://t.me/kherson_resident_news/17297",
+   "published_utc": "2026-12-14T19:41:16+00:00",
+   "published_kyiv": "2026-12-14T21:41:16+02:00",
+   "published_date": "2026-12-14",
+   "published_hhmm": "21:41",
+   "published_label": "14.12 о 21:41",
+   "date": "2026-12-14",
+   "start": "21:45",
+   "end": "00:00",
+   "queues": [
+    {
+     "n": 4,
+     "subs": [
+      "4.2"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 21:45⏱️ до 00:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 4-й очереди (подгруппы 4.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17299,
+   "url": "https://t.me/kherson_resident_news/17299",
+   "published_utc": "2026-12-15T12:09:33+00:00",
+   "published_kyiv": "2026-12-15T14:09:33+02:00",
+   "published_date": "2026-12-15",
+   "published_hhmm": "14:09",
+   "published_label": "15.12 о 14:09",
+   "date": "2026-12-15",
+   "start": "14:20",
+   "end": "16:00",
+   "queues": [
+    {
+     "n": 5,
+     "subs": [
+      "5.1",
+      "5.2",
+      "5.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 14:20⏱️ до 16:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 5-й очереди (подгрупп 5.1, 5.2 и 5.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17301,
+   "url": "https://t.me/kherson_resident_news/17301",
+   "published_utc": "2026-12-15T13:52:24+00:00",
+   "published_kyiv": "2026-12-15T15:52:24+02:00",
+   "published_date": "2026-12-15",
+   "published_hhmm": "15:52",
+   "published_label": "15.12 о 15:52",
+   "date": "2026-12-15",
+   "start": "16:00",
+   "end": "19:00",
+   "queues": [
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 16:00⏱️ до 19:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 6-й очереди (подгрупп 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17302,
+   "url": "https://t.me/kherson_resident_news/17302",
+   "published_utc": "2026-12-15T15:28:30+00:00",
+   "published_kyiv": "2026-12-15T17:28:30+02:00",
+   "published_date": "2026-12-15",
+   "published_hhmm": "17:28",
+   "published_label": "15.12 о 17:28",
+   "date": "2026-12-15",
+   "start": "18:00",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 18:00⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й очереди (подгрупп 1.1, 1.2 и 1.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17313,
+   "url": "https://t.me/kherson_resident_news/17313",
+   "published_utc": "2026-12-16T12:52:44+00:00",
+   "published_kyiv": "2026-12-16T14:52:44+02:00",
+   "published_date": "2026-12-16",
+   "published_hhmm": "14:52",
+   "published_label": "16.12 о 14:52",
+   "date": "2026-12-16",
+   "start": "15:00",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.2",
+      "3.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 15:00⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й очереди (подгрупп 3.2 и 3.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "id": 8577,
+   "url": "https://t.me/yaroslavshanko/8577",
+   "published_utc": "2026-12-16T12:51:28+00:00",
+   "published_kyiv": "2026-12-16T14:51:28+02:00",
+   "published_date": "2026-12-16",
+   "published_hhmm": "14:51",
+   "published_label": "16.12 о 14:51",
+   "date": "2026-12-16",
+   "start": "15:00",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.2",
+      "3.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 3 (підчерги 3.2, 3.3).\n\nОрієнтовний час відключення: з 15:00 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/",
+   "channel": "yaroslavshanko"
+  },
+  {
+   "id": 8588,
+   "url": "https://t.me/yaroslavshanko/8588",
+   "published_utc": "2026-12-16T14:51:37+00:00",
+   "published_kyiv": "2026-12-16T16:51:37+02:00",
+   "published_date": "2026-12-16",
+   "published_hhmm": "16:51",
+   "published_label": "16.12 о 16:51",
+   "date": "2026-12-16",
+   "start": "16:00",
+   "end": "19:00",
+   "queues": [
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 6 (підчерги 6.1, 6.2, 6.3).\n\nОрієнтовний час відключення: з 16:00 до 19:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/",
+   "channel": "yaroslavshanko"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17314,
+   "url": "https://t.me/kherson_resident_news/17314",
+   "published_utc": "2026-12-16T15:16:26+00:00",
+   "published_kyiv": "2026-12-16T17:16:26+02:00",
+   "published_date": "2026-12-16",
+   "published_hhmm": "17:16",
+   "published_label": "16.12 о 17:16",
+   "date": "2026-12-16",
+   "start": "17:45",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 17:45⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й очереди (подгрупп 1.1, 1.2 и 1.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8592,
+   "url": "https://t.me/yaroslavshanko/8592",
+   "published_utc": "2026-12-16T15:15:09+00:00",
+   "published_kyiv": "2026-12-16T17:15:09+02:00",
+   "published_date": "2026-12-16",
+   "published_hhmm": "17:15",
+   "published_label": "16.12 о 17:15",
+   "date": "2026-12-16",
+   "start": "17:45",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3).\n\nОрієнтовний час відключення: з 17:45 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17315,
+   "url": "https://t.me/kherson_resident_news/17315",
+   "published_utc": "2026-12-16T16:48:17+00:00",
+   "published_kyiv": "2026-12-16T18:48:17+02:00",
+   "published_date": "2026-12-16",
+   "published_hhmm": "18:48",
+   "published_label": "16.12 о 18:48",
+   "date": "2026-12-16",
+   "start": "19:00",
+   "end": "22:00",
+   "queues": [
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3",
+      "4.4"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 19:00⏱️ до 22:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 4-й очереди (подгрупп 4.1, 4.2, 4.3 и 4.4).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8593,
+   "url": "https://t.me/yaroslavshanko/8593",
+   "published_utc": "2026-12-16T16:46:32+00:00",
+   "published_kyiv": "2026-12-16T18:46:32+02:00",
+   "published_date": "2026-12-16",
+   "published_hhmm": "18:46",
+   "published_label": "16.12 о 18:46",
+   "date": "2026-12-16",
+   "start": "19:00",
+   "end": "22:00",
+   "queues": [
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3",
+      "4.4"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 4 (підчерги 4.1, 4.2, 4.3, 4.4).\n\nОрієнтовний час відключення: з 19:00 до 22:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8604,
+   "url": "https://t.me/yaroslavshanko/8604",
+   "published_utc": "2026-12-17T06:00:38+00:00",
+   "published_kyiv": "2026-12-17T08:00:38+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "08:00",
+   "published_label": "17.12 о 08:00",
+   "date": "2026-12-17",
+   "start": "08:00",
+   "end": "10:00",
+   "queues": [
+    {
+     "n": 6,
+     "subs": [
+      "6.1"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 6 (підчерги 6.1).\n\nОрієнтовний час відключення: з 8:00 до 10:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8605,
+   "url": "https://t.me/yaroslavshanko/8605",
+   "published_utc": "2026-12-17T06:43:06+00:00",
+   "published_kyiv": "2026-12-17T08:43:06+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "08:43",
+   "published_label": "17.12 о 08:43",
+   "date": "2026-12-17",
+   "start": "09:00",
+   "end": "12:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3).\n\nОрієнтовний час відключення: з 9:00 до 12:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17323,
+   "url": "https://t.me/kherson_resident_news/17323",
+   "published_utc": "2026-12-17T07:52:22+00:00",
+   "published_kyiv": "2026-12-17T09:52:22+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "09:52",
+   "published_label": "17.12 о 09:52",
+   "date": "2026-12-17",
+   "start": "10:00",
+   "end": "13:00",
+   "queues": [
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3",
+      "4.4"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 10:00⏱️ до 13:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 4-й очереди (подгрупп 4.1, 4.2, 4.3 и 4.4).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8606,
+   "url": "https://t.me/yaroslavshanko/8606",
+   "published_utc": "2026-12-17T07:38:14+00:00",
+   "published_kyiv": "2026-12-17T09:38:14+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "09:38",
+   "published_label": "17.12 о 09:38",
+   "date": "2026-12-17",
+   "start": "10:00",
+   "end": "13:00",
+   "queues": [
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3",
+      "4.4"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 4 (підчерги 4.1, 4.2, 4.3, 4.4).\n\nОрієнтовний час відключення: з 10:00 до 13:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17324,
+   "url": "https://t.me/kherson_resident_news/17324",
+   "published_utc": "2026-12-17T09:38:46+00:00",
+   "published_kyiv": "2026-12-17T11:38:46+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "11:38",
+   "published_label": "17.12 о 11:38",
+   "date": "2026-12-17",
+   "start": "12:00",
+   "end": "15:00",
+   "queues": [
+    {
+     "n": 2,
+     "subs": [
+      "2.1",
+      "2.2",
+      "2.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 12:00⏱️ до 15:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й очереди (подгрупп 2.1, 2.2 и 2.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8609,
+   "url": "https://t.me/yaroslavshanko/8609",
+   "published_utc": "2026-12-17T09:35:02+00:00",
+   "published_kyiv": "2026-12-17T11:35:02+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "11:35",
+   "published_label": "17.12 о 11:35",
+   "date": "2026-12-17",
+   "start": "12:00",
+   "end": "15:00",
+   "queues": [
+    {
+     "n": 2,
+     "subs": [
+      "2.1",
+      "2.2",
+      "2.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 2 (підчерги 2.1; 2.2; 2.3).\n\nОрієнтовний час відключення: з 12:00 до 15:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17326,
+   "url": "https://t.me/kherson_resident_news/17326",
+   "published_utc": "2026-12-17T10:34:46+00:00",
+   "published_kyiv": "2026-12-17T12:34:46+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "12:34",
+   "published_label": "17.12 о 12:34",
+   "date": "2026-12-17",
+   "start": "13:00",
+   "end": "16:00",
+   "queues": [
+    {
+     "n": 5,
+     "subs": [
+      "5.1",
+      "5.2",
+      "5.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 13:00⏱️ до 16:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 5-й очереди (подгрупп 5.1, 5.2 и 5.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8610,
+   "url": "https://t.me/yaroslavshanko/8610",
+   "published_utc": "2026-12-17T10:33:59+00:00",
+   "published_kyiv": "2026-12-17T12:33:59+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "12:33",
+   "published_label": "17.12 о 12:33",
+   "date": "2026-12-17",
+   "start": "13:00",
+   "end": "16:00",
+   "queues": [
+    {
+     "n": 5,
+     "subs": [
+      "5.1",
+      "5.2",
+      "5.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 5 (підчерги 5.1, 5.2, 5.3).\n\nОрієнтовний час відключення: з 13:00 до 16:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17329,
+   "url": "https://t.me/kherson_resident_news/17329",
+   "published_utc": "2026-12-17T12:49:24+00:00",
+   "published_kyiv": "2026-12-17T14:49:24+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "14:49",
+   "published_label": "17.12 о 14:49",
+   "date": "2026-12-17",
+   "start": "15:00",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.2",
+      "3.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 15:00⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й очереди (подгрупп 3.2 и 3.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8617,
+   "url": "https://t.me/yaroslavshanko/8617",
+   "published_utc": "2026-12-17T12:48:46+00:00",
+   "published_kyiv": "2026-12-17T14:48:46+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "14:48",
+   "published_label": "17.12 о 14:48",
+   "date": "2026-12-17",
+   "start": "15:00",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.2",
+      "3.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 3 (підчерги 3.2; 3.3).\n\nОрієнтовний час відключення: з 15:00 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17334,
+   "url": "https://t.me/kherson_resident_news/17334",
+   "published_utc": "2026-12-17T13:57:15+00:00",
+   "published_kyiv": "2026-12-17T15:57:15+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "15:57",
+   "published_label": "17.12 о 15:57",
+   "date": "2026-12-17",
+   "start": "16:00",
+   "end": "19:00",
+   "queues": [
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 16:00⏱️ до 19:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 6-й очереди (подгрупп 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8619,
+   "url": "https://t.me/yaroslavshanko/8619",
+   "published_utc": "2026-12-17T13:36:32+00:00",
+   "published_kyiv": "2026-12-17T15:36:32+02:00",
+   "published_date": "2026-12-17",
+   "published_hhmm": "15:36",
+   "published_label": "17.12 о 15:36",
+   "date": "2026-12-17",
+   "start": "16:00",
+   "end": "19:00",
+   "queues": [
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 6 (підчерги 6.1, 6.2, 6.3).\n\nОрієнтовний час відключення: з 16:00 до 19:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8675,
+   "url": "https://t.me/yaroslavshanko/8675",
+   "published_utc": "2026-12-19T06:50:42+00:00",
+   "published_kyiv": "2026-12-19T08:50:42+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "08:50",
+   "published_label": "19.12 о 08:50",
+   "date": "2026-12-19",
+   "start": "09:00",
+   "end": "12:00",
+   "queues": [
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 9:00 до 12:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17387,
+   "url": "https://t.me/kherson_resident_news/17387",
+   "published_utc": "2026-12-19T12:34:58+00:00",
+   "published_kyiv": "2026-12-19T14:34:58+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "14:34",
+   "published_label": "19.12 о 14:34",
+   "date": "2026-12-19",
+   "start": "15:00",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.1",
+      "3.2",
+      "3.3"
+     ]
+    },
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 15:00⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й и 6-й очередей (подгрупп 3.1, 3.2, 3.3, 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8686,
+   "url": "https://t.me/yaroslavshanko/8686",
+   "published_utc": "2026-12-19T12:31:11+00:00",
+   "published_kyiv": "2026-12-19T14:31:11+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "14:31",
+   "published_label": "19.12 о 14:31",
+   "date": "2026-12-19",
+   "start": "15:00",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.1",
+      "3.2",
+      "3.3"
+     ]
+    },
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 3 (підчерги 3.1, 3.2, 3.3), черги 6 (підчерги 6.1, 6.2, 6.3)\n\nОрієнтовний час відключення: з 15:00 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17396,
+   "url": "https://t.me/kherson_resident_news/17396",
+   "published_utc": "2026-12-19T15:38:03+00:00",
+   "published_kyiv": "2026-12-19T17:38:03+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "17:38",
+   "published_label": "19.12 о 17:38",
+   "date": "2026-12-19",
+   "start": "17:30",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    },
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 17:30⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й и 4-й очередей (подгрупп 1.1, 1.2, 1.3, 4.1, 4.2 и 4.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8691,
+   "url": "https://t.me/yaroslavshanko/8691",
+   "published_utc": "2026-12-19T15:16:29+00:00",
+   "published_kyiv": "2026-12-19T17:16:29+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "17:16",
+   "published_label": "19.12 о 17:16",
+   "date": "2026-12-19",
+   "start": "17:30",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    },
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3), черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 17:30 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8692,
+   "url": "https://t.me/yaroslavshanko/8692",
+   "published_utc": "2026-12-19T16:05:22+00:00",
+   "published_kyiv": "2026-12-19T18:05:22+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "18:05",
+   "published_label": "19.12 о 18:05",
+   "date": "2026-12-19",
+   "start": "18:00",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 6,
+     "subs": [
+      "6.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 6 (підчерга 6.3).\n\nОрієнтовний час відключення: з 18:00 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17399,
+   "url": "https://t.me/kherson_resident_news/17399",
+   "published_utc": "2026-12-19T18:21:39+00:00",
+   "published_kyiv": "2026-12-19T20:21:39+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "20:21",
+   "published_label": "19.12 о 20:21",
+   "date": "2026-12-19",
+   "start": "20:30",
+   "end": "23:30",
+   "queues": [
+    {
+     "n": 2,
+     "subs": [
+      "2.1",
+      "2.2"
+     ]
+    },
+    {
+     "n": 5,
+     "subs": [
+      "5.1",
+      "5.2"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 20:30⏱️ до 23:30⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й и 5-й очередей (подгрупп 2.1, 2.2, 5.1 и 5.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8698,
+   "url": "https://t.me/yaroslavshanko/8698",
+   "published_utc": "2026-12-19T18:17:01+00:00",
+   "published_kyiv": "2026-12-19T20:17:01+02:00",
+   "published_date": "2026-12-19",
+   "published_hhmm": "20:17",
+   "published_label": "19.12 о 20:17",
+   "date": "2026-12-19",
+   "start": "20:30",
+   "end": "23:30",
+   "queues": [
+    {
+     "n": 2,
+     "subs": [
+      "2.1",
+      "2.2"
+     ]
+    },
+    {
+     "n": 5,
+     "subs": [
+      "5.1",
+      "5.2"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 2 (підчерги 2.1, 2.2), черги 5 (підчерги 5.1, 5.2).\n\nОрієнтовний час відключення: з 20:30 до 23:30.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8701,
+   "url": "https://t.me/yaroslavshanko/8701",
+   "published_utc": "2026-12-20T05:27:26+00:00",
+   "published_kyiv": "2026-12-20T07:27:26+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "07:27",
+   "published_label": "20.12 о 07:27",
+   "date": "2026-12-20",
+   "start": "07:30",
+   "end": "09:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.1",
+      "3.2",
+      "3.3"
+     ]
+    },
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черги 3 (підчерги 3.1, 3.2, 3.3), черги 6 (підчерги 6.1, 6.2, 6.3)\n\nОрієнтовний час відключення: з 07:30 до 09:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8702,
+   "url": "https://t.me/yaroslavshanko/8702",
+   "published_utc": "2026-12-20T06:44:32+00:00",
+   "published_kyiv": "2026-12-20T08:44:32+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "08:44",
+   "published_label": "20.12 о 08:44",
+   "date": "2026-12-20",
+   "start": "09:00",
+   "end": "12:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    },
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3), черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 09:00 до 12:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8709,
+   "url": "https://t.me/yaroslavshanko/8709",
+   "published_utc": "2026-12-20T12:08:15+00:00",
+   "published_kyiv": "2026-12-20T14:08:15+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "14:08",
+   "published_label": "20.12 о 14:08",
+   "date": "2026-12-20",
+   "start": "14:20",
+   "end": "15:30",
+   "queues": [
+    {
+     "n": 5,
+     "subs": [
+      "5.1"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черга 5 (підчерга 5.1).\n\nОрієнтовний час відключення: з 14:20 до 15:30.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17406,
+   "url": "https://t.me/kherson_resident_news/17406",
+   "published_utc": "2026-12-20T12:18:45+00:00",
+   "published_kyiv": "2026-12-20T14:18:45+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "14:18",
+   "published_label": "20.12 о 14:18",
+   "date": "2026-12-20",
+   "start": "14:40",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.1",
+      "3.2",
+      "3.3"
+     ]
+    },
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 14:40⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й и 6-й очередей (подгрупп 3.1, 3.2, 3.3, 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8716,
+   "url": "https://t.me/yaroslavshanko/8716",
+   "published_utc": "2026-12-20T12:17:22+00:00",
+   "published_kyiv": "2026-12-20T14:17:22+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "14:17",
+   "published_label": "20.12 о 14:17",
+   "date": "2026-12-20",
+   "start": "14:40",
+   "end": "18:00",
+   "queues": [
+    {
+     "n": 3,
+     "subs": [
+      "3.1",
+      "3.2",
+      "3.3"
+     ]
+    },
+    {
+     "n": 6,
+     "subs": [
+      "6.1",
+      "6.2",
+      "6.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черга 3 (підчерги 3.1, 3.2, 3.3), черги 6 (підчерги 6.1, 6.2, 6.3).\n\nОрієнтовний час відключення: з 14:40 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17419,
+   "url": "https://t.me/kherson_resident_news/17419",
+   "published_utc": "2026-12-20T15:12:36+00:00",
+   "published_kyiv": "2026-12-20T17:12:36+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "17:12",
+   "published_label": "20.12 о 17:12",
+   "date": "2026-12-20",
+   "start": "17:30",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    },
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 17:30⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й и 4-й очередей (подгрупп 1.1, 1.2, 1.3, 4.1, 4.2 и 4.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8726,
+   "url": "https://t.me/yaroslavshanko/8726",
+   "published_utc": "2026-12-20T15:11:38+00:00",
+   "published_kyiv": "2026-12-20T17:11:38+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "17:11",
+   "published_label": "20.12 о 17:11",
+   "date": "2026-12-20",
+   "start": "17:30",
+   "end": "21:00",
+   "queues": [
+    {
+     "n": 1,
+     "subs": [
+      "1.1",
+      "1.2",
+      "1.3"
+     ]
+    },
+    {
+     "n": 4,
+     "subs": [
+      "4.1",
+      "4.2",
+      "4.3"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3), черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 17:30 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  },
+  {
+   "channel": "kherson_resident_news",
+   "id": 17430,
+   "url": "https://t.me/kherson_resident_news/17430",
+   "published_utc": "2026-12-20T18:51:02+00:00",
+   "published_kyiv": "2026-12-20T20:51:02+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "20:51",
+   "published_label": "20.12 о 20:51",
+   "date": "2026-12-20",
+   "start": "20:50",
+   "end": "23:50",
+   "queues": [
+    {
+     "n": 2,
+     "subs": [
+      "2.1",
+      "2.2"
+     ]
+    },
+    {
+     "n": 5,
+     "subs": [
+      "5.1",
+      "5.2"
+     ]
+    }
+   ],
+   "text": "⚡️Ориентировочно с 20:50⏱️ до 23:50⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й и 5-й очередей (подгрупп 2.1, 2.2, 5.1 и 5.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"
+  },
+  {
+   "channel": "yaroslavshanko",
+   "id": 8736,
+   "url": "https://t.me/yaroslavshanko/8736",
+   "published_utc": "2026-12-20T18:50:29+00:00",
+   "published_kyiv": "2026-12-20T20:50:29+02:00",
+   "published_date": "2026-12-20",
+   "published_hhmm": "20:50",
+   "published_label": "20.12 о 20:50",
+   "date": "2026-12-20",
+   "start": "20:50",
+   "end": "23:50",
+   "queues": [
+    {
+     "n": 2,
+     "subs": [
+      "2.1",
+      "2.2"
+     ]
+    },
+    {
+     "n": 5,
+     "subs": [
+      "5.1",
+      "5.2"
+     ]
+    }
+   ],
+   "text": "За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черга 2 (підчерги 2.1, 2.2), черги 5 (підчерги 5.1, 5.2).\n\nОрієнтовний час відключення: з 20:50 до 23:50.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+  }
+ ]
+}

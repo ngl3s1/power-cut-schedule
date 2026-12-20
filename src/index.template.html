@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Графік відключень світла — Херсонський енерговузол</title>
+<meta name="description" content="Інтерактивний графік екстрених відключень електромереж Херсонського енерговузла: усі 6 черг на добовій шкалі, поточна година, вибір своєї черги та пошук вулиці за адресою.">
+<meta name="theme-color" content="#111317">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+(function () {
+  var t = null;
+  try { t = JSON.parse(localStorage.getItem('powercut.theme')); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    try {
+      var n = window.name || '';
+      if (n.indexOf('powercut:') === 0) {
+        var o = JSON.parse(n.slice(10));
+        if (o && (o.theme === 'light' || o.theme === 'dark')) t = o.theme;
+      }
+    } catch (e) {}
+  }
+  if (t !== 'light' && t !== 'dark') {
+    try { t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; }
+  }
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<a class="skip" href="#my">Перейти до графіка</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="mast-top">
+      <div class="brand">
+        <p class="eyebrow">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 2 4.6 13.3h5.6L9.1 22l9-11.8h-5.8L13.2 2z"/></svg>
+          Херсонський енерговузол
+        </p>
+        <h1>Графік відключень світла</h1>
+      </div>
+      <div class="clockbox">
+        <div class="clock" aria-label="Поточний час">
+          <div class="clock-time"><span id="clockHM">--:--</span><span id="clockS">--</span></div>
+          <div class="clock-date" id="clockDate">завантаження…</div>
+        </div>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Змінити тему">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6 6.2 6.2M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="lede">Екстрені відключення електричних мереж. <b>Оберіть свою чергу</b> — сторінка покаже, коли у вас вимкнуть світло і коли повернуть, а червона лінія на шкалі позначить поточний час.</p>
+    <div class="chips">
+      <span class="chip is-sun" id="metaUpdated">Оновлено 18.12.2026 23:36</span>
+      <span class="chip" id="metaCounts">6 черг · 18 підчерг · 1027 адрес</span>
+      <span class="chip">Час відключень орієнтовний</span>
+    </div>
+  </div>
+</header>
+
+<noscript><div class="wrap"><p class="empty"><b>Потрібен JavaScript</b>Графік інтерактивний, тому для його роботи увімкніть JavaScript у браузері.</p></div></noscript>
+
+<main>
+  <!-- ====================== МОЯ ЧЕРГА ====================== -->
+  <section class="wrap section" id="my" aria-labelledby="h-my">
+    <div class="sec-head">
+      <h2 id="h-my">Моя черга</h2>
+      <p>Натисніть на номер своєї черги — графік, статус і список адрес підлаштуються під неї.</p>
+    </div>
+    <div class="picker" id="queuePicker" role="group" aria-label="Вибір черги"></div>
+    <div class="subpicker" id="subPicker" role="group" aria-label="Вибір підчерги"></div>
+    <div id="hero" class="hero card" aria-live="off"></div>
+  </section>
+
+  <!-- ====================== ПЛАНОВІ (TELEGRAM) ====================== -->
+  <section class="wrap section" id="planned" aria-labelledby="h-planned">
+    <div class="sec-head">
+      <h2 id="h-planned">Планові відключення з Telegram</h2>
+      <p>Повідомлення про планові відключення з Telegram-каналів <span id="tgChannelLinks"><a class="inline-link" href="https://t.me/yaroslavshanko" target="_blank" rel="noopener">«Шанько Ярослав — Офіційна сторінка»</a> та <a class="inline-link" href="https://t.me/kherson_resident_news" target="_blank" rel="noopener">«Херсонець 🇺🇦»</a></span>. Це окремі анонсовані вікна — вони можуть не збігатися з екстреним графіком.</p>
+    </div>
+    <div class="card plan-card">
+      <div class="plan-head">
+        <div class="plan-title-wrap">
+          <p class="kicker">Планові відключення · Херсонобленерго</p>
+          <h3 class="plan-date" id="planDate">Сьогодні</h3>
+        </div>
+        <div class="plan-tools">
+          <span class="plan-updated" id="planUpdated">Оновлено: —</span>
+          <span class="plan-channels" id="tgChannelBtns">
+            <a class="ghost-btn plan-ch-btn" href="https://t.me/yaroslavshanko" target="_blank" rel="noopener">Шанько Ярослав</a>
+            <a class="ghost-btn plan-ch-btn" href="https://t.me/kherson_resident_news" target="_blank" rel="noopener">Херсонець 🇺🇦</a>
+          </span>
+        </div>
+      </div>
+      <div id="planBody"></div>
+    </div>
+  </section>
+
+  <!-- ====================== УСІ ЧЕРГИ ====================== -->
+  <section class="wrap section" id="all" aria-labelledby="h-all">
+    <div class="card chart-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2 id="h-all">Усі черги на добу</h2>
+          <p>Темні ділянки — без світла, жовті — світло є. Наведіть курсор на шкалу, щоб побачити стан черги в будь-яку хвилину, а натисніть на рядок, щоб зробити чергу своєю.</p>
+        </div>
+        <button type="button" class="ghost-btn" id="previewToggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 1.8"/></svg>
+          <span id="previewToggleText">Подивитися на інший час</span>
+        </button>
+      </div>
+      <div class="preview-bar" id="previewBar" hidden>
+        <label for="timeSlider">Графік на годину</label>
+        <input type="range" id="timeSlider" min="0" max="1439" step="5" value="720" aria-label="Оберіть час доби для перегляду графіка">
+        <output for="timeSlider" id="previewOut">12:00</output>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw-on"></i>світло є</span>
+        <span><i class="sw-off"></i>без світла</span>
+        <span><i class="sw-now"></i>поточний час</span>
+        <span id="legendPlan" hidden><i class="sw-plan"></i>планове (Telegram)</span>
+        <span class="legend-hint">червона лінія рухається разом із часом</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================== АДРЕСИ ====================== -->
+  <section class="wrap section" id="addresses" aria-labelledby="h-addr">
+    <div class="sec-head">
+      <h2 id="h-addr">Адреси та пошук</h2>
+      <p>Введіть назву вулиці — знайдемо чергу, підчергу та час відключень. Або перегляньте списки адрес за чергами.</p>
+    </div>
+    <div class="toolbar" id="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <label class="sr-only" for="search">Пошук за адресою</label>
+        <input type="search" id="search" placeholder="Знайти вулицю чи адресу: наприклад, Перекопська або Шуменська" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="clear" id="clearBtn" aria-label="Очистити пошук" hidden>×</button>
+      </div>
+      <div class="tabs-row">
+        <div class="tabs" id="tabs" role="tablist" aria-label="Які адреси показати">
+          <button type="button" class="tab" id="tabMy" role="tab" data-tab="my" aria-selected="true">Моя черга <span class="tab-q" id="tabMyQ">1</span></button>
+          <button type="button" class="tab" id="tabAll" role="tab" data-tab="all" aria-selected="false">Усі черги</button>
+        </div>
+        <span class="tool-note" id="toolNote"></span>
+        <div class="search-summary" id="searchSummary" hidden><span id="searchCount" aria-live="polite"></span><button type="button" class="linkbtn" data-action="cancel-search">Скасувати пошук</button></div>
+      </div>
+    </div>
+    <div id="addressBody" class="address-body"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><b>Час відключень орієнтовний.</b> У разі зміни ситуації в енергосистемі графік може коригуватися диспетчером. Якщо у вас є точніша інформація від обленерго — орієнтуйтеся на неї.</p>
+    <p id="footSource"></p>
+    <p>Сторінка автономна: працює без інтернету, нічого не надсилає на сервер і запам’ятовує вашу чергу лише в цьому браузері.</p>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="ptoast" id="ptoast" role="status" hidden>
+  <span>Режим перегляду: графік на <b id="toastTime">12:00</b></span>
+  <button type="button" id="toastReset">Повернутися до зараз</button>
+</div>
+
+<script id="telegram-data" type="application/json">/*__TG__*/</script>
+<script id="schedule-data" type="application/json">/*__DATA__*/</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

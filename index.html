@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Графік відключень світла — Херсонський енерговузол</title>
+<meta name="description" content="Інтерактивний графік екстрених відключень електромереж Херсонського енерговузла: усі 6 черг на добовій шкалі, поточна година, вибір своєї черги та пошук вулиці за адресою.">
+<meta name="theme-color" content="#111317">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+(function () {
+  var t = null;
+  try { t = JSON.parse(localStorage.getItem('powercut.theme')); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    try {
+      var n = window.name || '';
+      if (n.indexOf('powercut:') === 0) {
+        var o = JSON.parse(n.slice(10));
+        if (o && (o.theme === 'light' || o.theme === 'dark')) t = o.theme;
+      }
+    } catch (e) {}
+  }
+  if (t !== 'light' && t !== 'dark') {
+    try { t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; }
+  }
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+/* ==========================================================================
+   Графік відключень світла — Херсонський енерговузол
+   Стилі сторінки. Кольори — через CSS-змінні (світла/темна тема).
+   ========================================================================== */
+
+:root {
+  --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --on-sun: #15171c;
+
+  --bg: #f4f0e6;
+  --bg-grad: radial-gradient(1100px 480px at 85% -10%, rgba(255, 212, 59, .30), transparent 62%),
+             radial-gradient(800px 420px at -10% 18%, rgba(223, 50, 38, .06), transparent 62%);
+  --card: #fffdf8;
+  --card-2: #f8f4e9;
+  --ink: #15171c;
+  --ink-2: #3b3f48;
+  --mut: #6c6f78;
+  --line: #e3dccb;
+  --line-2: #cfc7b2;
+  --sun: #ffd43b;
+  --sun-soft: rgba(255, 212, 59, .24);
+  --lit: #ffe168;
+  --off: #181b22;
+  --off-stripe: rgba(255, 255, 255, .075);
+  --grid-line: rgba(20, 22, 26, .14);
+  --red: #df3226;
+  --red-pill: #d92d20;
+  --red-soft: rgba(223, 50, 38, .14);
+  --dot-on: #168547;
+  --dot-off: #d92d20;
+  --plan: #2f7df6;
+  --plan-solid: #1f66db;
+  --plan-ink: #1b5fd0;
+  --plan-soft: rgba(47, 125, 246, .10);
+  --plan-line: rgba(47, 125, 246, .42);
+  --hover: rgba(21, 23, 28, .045);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 28px 48px -36px rgba(21, 23, 28, .38);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 14px 26px -22px rgba(21, 23, 28, .30);
+  --focus: #2a6df4;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0c0e12;
+  --bg-grad: radial-gradient(1100px 480px at 85% -10%, rgba(255, 212, 59, .10), transparent 62%),
+             radial-gradient(800px 420px at -10% 18%, rgba(223, 50, 38, .08), transparent 62%);
+  --card: #15181f;
+  --card-2: #1b1f28;
+  --ink: #f4f1e8;
+  --ink-2: #c8c5bb;
+  --mut: #8e94a0;
+  --line: #262b35;
+  --line-2: #363c48;
+  --sun-soft: rgba(255, 212, 59, .14);
+  --lit: #ffd84a;
+  --off: #04060a;
+  --off-stripe: rgba(255, 255, 255, .06);
+  --grid-line: rgba(10, 12, 16, .22);
+  --red: #ff5a4d;
+  --red-pill: #d92d20;
+  --red-soft: rgba(255, 90, 77, .16);
+  --dot-on: #3ecf7a;
+  --dot-off: #ff6a5e;
+  --plan: #6aa5ff;
+  --plan-solid: #2a6ee0;
+  --plan-ink: #a8c9ff;
+  --plan-soft: rgba(106, 165, 255, .13);
+  --plan-line: rgba(106, 165, 255, .42);
+  --hover: rgba(255, 255, 255, .05);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 28px 48px -30px rgba(0, 0, 0, .85);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 14px 24px -18px rgba(0, 0, 0, .7);
+  --focus: #7aa7ff;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 14px;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: var(--bg-grad);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+button, input { font-family: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4, p { margin: 0; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip {
+  position: absolute; left: 12px; top: -60px; z-index: 200;
+  background: var(--sun); color: var(--on-sun); font-weight: 700; font-size: 14px;
+  padding: 10px 14px; border-radius: 10px; text-decoration: none;
+}
+.skip:focus { top: 12px; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.wrap {
+  width: min(1180px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+/* ============================== ШАПКА ============================== */
+
+.masthead {
+  position: relative;
+  overflow: hidden;
+  background: #111317;
+  color: #f7f4ec;
+  border-bottom: 5px solid var(--sun);
+}
+.masthead::before {
+  content: "";
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(720px 340px at 88% -20%, rgba(255, 212, 59, .22), transparent 65%),
+    radial-gradient(520px 320px at 0% 110%, rgba(255, 212, 59, .06), transparent 70%);
+  pointer-events: none;
+}
+.masthead .wrap { position: relative; padding-top: 34px; padding-bottom: 30px; }
+
+.mast-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px 28px; flex-wrap: wrap;
+}
+.brand { min-width: 0; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--sun);
+}
+.eyebrow svg { width: 18px; height: 18px; flex: none; }
+.masthead h1 {
+  margin-top: 12px;
+  font-size: clamp(34px, 5.4vw, 60px);
+  font-weight: 800; line-height: 1.0; letter-spacing: -.03em;
+  color: #fffdf7; text-wrap: balance;
+}
+
+.clockbox { display: flex; align-items: flex-start; gap: 12px; margin-left: auto; }
+.clock { text-align: right; }
+.clock-time {
+  display: flex; align-items: flex-start; justify-content: flex-end; gap: 3px;
+  font-size: clamp(40px, 5vw, 58px); font-weight: 800; line-height: .95;
+  letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #fffdf7;
+}
+.clock-time #clockS {
+  font-size: .42em; font-weight: 700; color: var(--sun); margin-top: .16em;
+  letter-spacing: 0; min-width: 1.25em; text-align: left;
+}
+.clock-date {
+  margin-top: 8px; font-size: 13px; font-weight: 500; color: #aab0bb; white-space: nowrap;
+}
+
+.icon-btn {
+  flex: none; width: 42px; height: 42px; padding: 0;
+  border-radius: 50%; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06); color: #f7f4ec;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .15s, border-color .15s, transform .15s;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .3); transform: translateY(-1px); }
+.icon-btn:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
+.icon-btn svg { width: 19px; height: 19px; }
+.icon-sun { display: none; }
+:root[data-theme="dark"] .icon-sun { display: block; }
+:root[data-theme="dark"] .icon-moon { display: none; }
+
+.lede {
+  margin-top: 22px; max-width: 68ch;
+  font-size: clamp(15.5px, 1.5vw, 17.5px); line-height: 1.55; color: #c9ccd4;
+}
+.lede b { color: #fffdf7; font-weight: 700; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05);
+  font-size: 12.5px; font-weight: 600; color: #e4e2da; font-variant-numeric: tabular-nums;
+}
+.chip.is-sun { border-color: rgba(255, 212, 59, .5); color: var(--sun); background: rgba(255, 212, 59, .08); }
+
+/* ============================== СЕКЦІЇ ============================== */
+
+.section { padding-top: 34px; scroll-margin-top: 10px; }
+
+.sec-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 6px 24px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.sec-head h2 {
+  font-size: clamp(25px, 3vw, 34px); font-weight: 800; letter-spacing: -.025em; line-height: 1.08;
+}
+.sec-head p { max-width: 64ch; font-size: 14.5px; line-height: 1.5; color: var(--mut); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+
+/* ============================== ВИБІР ЧЕРГИ ============================== */
+
+.picker {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
+}
+.qbtn {
+  appearance: none; -webkit-appearance: none;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 14px 13px; text-align: left; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 18px;
+  box-shadow: var(--shadow-sm); cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.qbtn:hover { border-color: var(--ink); transform: translateY(-2px); }
+.qbtn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.qbtn-top { display: flex; align-items: baseline; gap: 6px; }
+.qbtn-num {
+  font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+.qbtn-word {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mut);
+}
+.qbtn-st {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: 12.5px; font-weight: 600; line-height: 1.28; color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.qbtn-st i, .qstat i {
+  flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot-on);
+}
+.qbtn-st i { margin-top: 4px; }
+.qbtn-st.is-off i, .qstat.is-off i { background: var(--dot-off); }
+.qbtn[aria-pressed="true"] {
+  background: var(--sun); border-color: var(--on-sun); color: var(--on-sun);
+  box-shadow: 4px 4px 0 var(--on-sun); transform: translateY(-2px);
+}
+.qbtn[aria-pressed="true"] .qbtn-word { color: var(--on-sun); opacity: .72; }
+.qbtn[aria-pressed="true"] .qbtn-st { color: var(--on-sun); }
+.qbtn[aria-pressed="true"]:hover { box-shadow: 5px 5px 0 var(--on-sun); }
+:root[data-theme="dark"] .qbtn[aria-pressed="true"] { box-shadow: 4px 4px 0 rgba(255, 212, 59, .38); transform: translateY(-2px); }
+
+/* ---- підчерга ---- */
+
+.subpicker {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 16px 2px 14px; font-size: 14px;
+}
+.sub-label { font-weight: 700; margin-right: 2px; }
+.spill {
+  appearance: none; display: inline-flex; align-items: baseline; gap: 5px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  padding: 8px 13px; border-radius: 999px;
+  border: 1.5px solid var(--line-2); background: var(--card); color: var(--ink);
+  cursor: pointer; transition: border-color .15s, background-color .15s, color .15s;
+}
+.spill small { font-size: 12px; font-weight: 600; color: var(--mut); }
+.spill:hover { border-color: var(--ink); }
+.spill[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.spill[aria-pressed="true"] small { color: inherit; opacity: .72; }
+.sub-hint { margin-left: auto; font-size: 12.5px; color: var(--mut); }
+
+/* ============================== КАРТКА «МОЯ ЧЕРГА» ============================== */
+
+.hero {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 22px;
+  padding: 26px 30px 26px;
+  scroll-margin-top: 10px;
+}
+.hero::before {
+  content: ""; position: absolute; width: 360px; height: 360px; right: -100px; top: -170px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 212, 59, .55), rgba(255, 212, 59, 0) 68%);
+  transition: background .3s ease;
+}
+.hero.is-off::before { background: radial-gradient(circle, rgba(223, 50, 38, .25), rgba(223, 50, 38, 0) 68%); }
+:root[data-theme="dark"] .hero::before { opacity: .42; }
+.hero > * { position: relative; z-index: 1; }
+
+.hero-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 14px 24px; flex-wrap: wrap;
+}
+.hero-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.hero-num {
+  flex: none; width: 72px; height: 72px; border-radius: 20px;
+  display: grid; place-items: center;
+  background: var(--sun); color: var(--on-sun);
+  font-size: 42px; font-weight: 800; line-height: 1;
+  box-shadow: 3px 3px 0 var(--on-sun);
+}
+.kicker {
+  font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--mut);
+}
+.hero-id h3 {
+  margin: 2px 0 1px;
+  font-size: clamp(27px, 3.2vw, 38px); font-weight: 800; letter-spacing: -.025em; line-height: 1.05;
+}
+.hero-sub { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+
+.hero-state {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+  text-align: right; min-width: 250px; margin-left: auto;
+}
+.state-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 13px 6px 11px; border-radius: 999px;
+  background: var(--sun); color: var(--on-sun);
+  font-size: 12px; font-weight: 800; letter-spacing: .085em; text-transform: uppercase; line-height: 1.35;
+}
+.state-pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.hero.is-off .state-pill { background: var(--red-pill); color: #fff; }
+.hero.is-live .state-pill i { animation: blink 1.8s ease-in-out infinite; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+.state-main {
+  display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: 4px 8px;
+  font-size: clamp(28px, 3.4vw, 38px); font-weight: 800; letter-spacing: -.025em; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.state-main .prep { font-weight: 700; letter-spacing: -.01em; }
+.state-main .nextday {
+  align-self: center; padding: 3px 9px; border-radius: 8px;
+  background: var(--card-2); border: 1px solid var(--line);
+  font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; color: var(--mut);
+}
+.state-foot {
+  display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: 2px 8px;
+  font-size: 14px; color: var(--mut); font-weight: 500;
+}
+.countdown {
+  font-size: 25px; font-weight: 800; letter-spacing: .01em; line-height: 1.15;
+  color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* ---- шкала доби в картці «Моя черга» ---- */
+
+.htrack-wrap { position: relative; height: 58px; margin-top: 38px; }
+.htrack {
+  position: absolute; inset: 0; border-radius: 14px; overflow: hidden;
+  background: var(--lit);
+  box-shadow: inset 0 0 0 1px rgba(20, 22, 26, .09);
+}
+.offseg {
+  position: absolute; top: 0; bottom: 0; z-index: 0;
+  background-color: var(--off);
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, var(--off-stripe) 7px 9px);
+}
+.grid {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background-image: linear-gradient(to right, transparent calc(100% - 1px), var(--grid-line) 0);
+  background-size: 12.5% 100%;
+}
+.hnow {
+  position: absolute; top: -8px; bottom: -8px; width: 3px; margin-left: -1.5px; z-index: 5;
+  background: var(--red); border-radius: 4px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--card);
+}
+.hnow::before {
+  content: attr(data-t);
+  position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%);
+  padding: 3px 8px; border-radius: 8px; background: var(--red); color: #fff;
+  font-size: 12.5px; font-weight: 700; line-height: 1.3; letter-spacing: .02em;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+:root[data-theme="dark"] .hnow::before { color: #14161a; }
+.hticks {
+  position: relative; height: 18px; margin-top: 13px;
+  font-size: 12px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums;
+}
+.hticks span { position: absolute; top: 0; transform: translateX(-50%); }
+.hticks span:first-child { transform: none; }
+.hticks span:last-child { transform: translateX(-100%); }
+
+.winrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.winlab {
+  font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mut);
+  margin-right: 2px; white-space: nowrap;
+}
+.windows { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.win {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 8px 12px; border-radius: 12px;
+  border: 1.5px solid var(--line); background: var(--card-2); color: var(--ink);
+  font-size: 15px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.win-tag {
+  font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; opacity: .72;
+}
+.win.is-past { color: var(--mut); border-style: dashed; background: transparent; opacity: .82; }
+.win.is-past .win-time { text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: var(--line-2); }
+.win.is-next { border-color: var(--ink); background: var(--sun-soft); }
+.win.is-now { background: var(--red-pill); border-color: var(--red-pill); color: #fff; box-shadow: 0 10px 20px -12px var(--red-pill); }
+.win.is-now .win-tag { opacity: .9; }
+
+/* ============================== КАРТКА «УСІ ЧЕРГИ» ============================== */
+
+.chart-card { padding: 24px 26px 20px; }
+.card-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px;
+  flex-wrap: wrap; margin-bottom: 14px;
+}
+.card-title { min-width: 0; flex: 1 1 420px; }
+.card-title h2 { font-size: clamp(22px, 2.6vw, 29px); font-weight: 800; letter-spacing: -.025em; line-height: 1.1; }
+.card-title p { margin-top: 7px; max-width: 66ch; font-size: 14px; line-height: 1.5; color: var(--mut); }
+
+.ghost-btn {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 999px;
+  border: 1.5px solid var(--line-2); background: var(--card); color: var(--ink);
+  font-size: 13.5px; font-weight: 700; line-height: 1.25; white-space: nowrap; cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s, transform .15s;
+}
+.ghost-btn:hover { border-color: var(--ink); }
+.ghost-btn svg { width: 16px; height: 16px; flex: none; }
+.ghost-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.preview-bar {
+  display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap;
+  padding: 11px 16px; margin-bottom: 14px;
+  border-radius: 16px; background: var(--card-2); border: 1.5px dashed var(--line-2);
+}
+.preview-bar label { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.preview-bar input[type="range"] {
+  flex: 1 1 200px; min-width: 140px; height: 28px; margin: 0;
+  accent-color: var(--red); cursor: pointer;
+}
+.preview-bar output {
+  min-width: 3.4em; text-align: center;
+  font-size: 19px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  padding: 3px 10px; border-radius: 10px; background: var(--sun); color: var(--on-sun);
+}
+
+.chart {
+  --lab: 214px; --gap: 16px; --rowpad: 10px;
+  display: block;
+}
+.ruler, .qrow {
+  display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); column-gap: var(--gap);
+  padding-left: var(--rowpad); padding-right: var(--rowpad); align-items: stretch;
+}
+.ruler { height: 24px; margin-bottom: 2px; }
+.ruler-track { position: relative; height: 100%; }
+.ruler-track span {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  font-size: 12px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.ruler-track span:first-child { transform: translate(0, -50%); }
+.ruler-track span:last-child { transform: translate(-100%, -50%); }
+
+.rows { display: flex; flex-direction: column; }
+.qrow {
+  appearance: none; -webkit-appearance: none; position: relative;
+  width: 100%; margin: 0; border: 0; background: transparent; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer;
+  padding-top: 7px; padding-bottom: 7px; border-radius: 14px;
+  transition: background-color .15s ease;
+}
+.qrow:hover { background: var(--hover); }
+.qrow[aria-pressed="true"] { background: var(--sun-soft); }
+.qrow:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 6; }
+
+.qlab { align-self: center; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 4px; }
+.qname {
+  display: flex; align-items: center; gap: 7px; white-space: nowrap;
+  font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3;
+}
+.qyours {
+  padding: 2px 6px; border-radius: 6px; background: var(--sun); color: var(--on-sun);
+  font-size: 9.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; line-height: 1.35;
+}
+.qstat {
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums;
+}
+
+.qtrack-area { position: relative; display: block; min-height: 52px; }
+.qtrack {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  height: 38px; border-radius: 11px; overflow: hidden; background: var(--lit);
+  box-shadow: inset 0 0 0 1px rgba(20, 22, 26, .08);
+}
+.now {
+  position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; z-index: 5;
+  background: var(--red); pointer-events: none;
+}
+.qrow:first-child .now::before {
+  content: ""; position: absolute; left: 50%; top: 0; width: 8px; height: 8px; margin-left: -4px;
+  border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--card);
+}
+.hoverline {
+  position: absolute; top: 0; bottom: 0; width: 0; z-index: 4; margin-left: -1px;
+  border-left: 2px dashed var(--ink); opacity: .55; pointer-events: none;
+}
+
+.legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+  margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line);
+  font-size: 13px; font-weight: 500; color: var(--ink-2);
+}
+.legend span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.legend i { display: inline-block; flex: none; }
+.legend .sw-on { width: 22px; height: 12px; border-radius: 4px; background: var(--lit); box-shadow: inset 0 0 0 1px rgba(20, 22, 26, .12); }
+.legend .sw-off { width: 22px; height: 12px; border-radius: 4px; background: var(--off); }
+.legend .sw-now { width: 4px; height: 15px; border-radius: 2px; background: var(--red); }
+.legend .sw-plan { width: 22px; height: 4px; border-radius: 3px; background: var(--plan); }
+.legend .legend-hint { margin-left: auto; color: var(--mut); }
+
+/* синя смужка під шкалою — анонсоване планове відключення (Telegram) */
+.planbar {
+  position: absolute; bottom: 2px; height: 4px; min-width: 3px; z-index: 3;
+  border-radius: 3px; background: var(--plan); pointer-events: none;
+}
+.hplanbar {
+  position: absolute; bottom: -7px; height: 4px; min-width: 3px; z-index: 4;
+  border-radius: 3px; background: var(--plan); pointer-events: none;
+  box-shadow: 0 0 0 1px var(--card);
+}
+.tip .tip-plan { color: #a9c8ff; }
+
+/* ============================== ПЛАНОВІ ВІДКЛЮЧЕННЯ (TELEGRAM) ============================== */
+
+.inline-link {
+  color: var(--ink-2); font-weight: 600; text-decoration: underline;
+  text-decoration-color: var(--plan); text-decoration-thickness: 2px; text-underline-offset: 3px;
+}
+.inline-link:hover { color: var(--ink); }
+
+.plan-card { padding: 24px 26px 20px; }
+.plan-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px;
+  flex-wrap: wrap; margin-bottom: 14px;
+}
+.plan-title-wrap { min-width: 0; }
+.plan-date {
+  margin-top: 3px; font-size: clamp(22px, 2.6vw, 29px); font-weight: 800;
+  letter-spacing: -.025em; line-height: 1.1;
+}
+.plan-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.plan-updated {
+  font-size: 12.5px; font-weight: 600; color: var(--mut);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.plan-channels { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plan-ch-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
+.plan-ch-btn svg { width: 15px; height: 15px; }
+
+.plan-alert {
+  display: flex; align-items: flex-start; gap: 11px;
+  margin-bottom: 12px; padding: 12px 15px; border-radius: 16px;
+  background: var(--plan-soft); border: 1.5px solid var(--plan-line);
+  font-size: 14.5px; font-weight: 600; line-height: 1.45; color: var(--ink);
+}
+.plan-alert i {
+  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%;
+  background: var(--plan); box-shadow: 0 0 0 4px var(--plan-soft);
+}
+.plan-alert b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.plan-alert-mine { font-weight: 800; color: var(--plan-ink); }
+.plan-alert > span { min-width: 0; }
+
+.plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.pitem {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px 12px; border-radius: 18px;
+  background: var(--card-2); border: 1.5px solid var(--line);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.pitem.is-now {
+  border-color: var(--plan-solid); background: var(--plan-soft);
+  box-shadow: 0 16px 30px -22px var(--plan-solid);
+}
+.pitem.is-past { opacity: .74; }
+.pitem.is-mine { border-left: 5px solid var(--sun); }
+.pitem-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+}
+.pitem-time {
+  font-size: 23px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pstatus {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 4px 10px; border-radius: 999px; border: 1.5px solid transparent;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.45;
+}
+.pstatus::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.pstatus.is-now { background: var(--plan-solid); color: #fff; }
+.pstatus.is-next { border-color: var(--plan-line); color: var(--plan-ink); }
+.pstatus.is-past { border-color: var(--line); color: var(--mut); background: var(--card); }
+
+.pitem-queues { display: flex; flex-wrap: wrap; gap: 6px; }
+.pq {
+  display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap;
+  padding: 5px 10px; border-radius: 10px;
+  background: var(--card); border: 1.5px solid var(--line);
+  font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--ink);
+}
+.pq b { font-weight: 800; letter-spacing: -.01em; }
+.pq em {
+  font-style: normal; font-size: 9.5px; font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; opacity: .7;
+}
+.pq small { font-size: 12px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
+.pq.is-mine { background: var(--sun); border-color: var(--sun); color: var(--on-sun); }
+.pq.is-mine small { color: var(--on-sun); opacity: .82; }
+
+.pitem-foot {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
+  margin-top: auto; padding-top: 2px;
+  font-size: 12.5px; font-weight: 500; color: var(--mut); font-variant-numeric: tabular-nums;
+}
+.pitem-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.psrc {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 2px 8px 2px 7px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 700; line-height: 1.45; color: var(--ink-2);
+}
+.psrc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2aabee; flex: none; }
+.pitem-link {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  color: var(--plan-ink); font-weight: 700; text-decoration: none;
+}
+.pitem-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.plan-empty {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 22px 18px; border-radius: 18px; text-align: center;
+  background: var(--card-2); border: 1.5px dashed var(--line-2);
+  font-size: 14px; line-height: 1.5; color: var(--mut);
+}
+.plan-empty b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+
+.plan-archive { margin-top: 16px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
+.plan-archive summary {
+  list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+  padding: 6px 2px; cursor: pointer; user-select: none;
+  font-size: 14px; font-weight: 700; color: var(--ink-2);
+}
+.plan-archive summary::-webkit-details-marker { display: none; }
+.plan-archive summary:hover { color: var(--ink); }
+.plan-archive summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 10px; }
+.parc-count {
+  font-size: 12.5px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums;
+}
+.parc-chev {
+  margin-left: auto; flex: none; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--card-2); color: var(--ink-2);
+  transition: transform .2s ease;
+}
+.parc-chev svg { width: 16px; height: 16px; }
+.plan-archive[open] .parc-chev { transform: rotate(180deg); }
+.plan-archive-body { padding-top: 6px; }
+.pday + .pday { margin-top: 16px; }
+.pday-title {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 10px 0 8px;
+  font-size: 13px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2);
+}
+.pday-title span {
+  font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--mut);
+}
+.pitem.is-arch { padding: 12px 14px 10px; gap: 8px; border-radius: 15px; background: transparent; }
+.pitem.is-arch .pitem-time { font-size: 19px; }
+.pitem.is-arch.is-mine { border-left-width: 4px; }
+
+/* планові відключення в картці «Моя черга» */
+.pdot {
+  display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%;
+  background: var(--plan); vertical-align: 1px;
+}
+.hplans { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hplan {
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 7px 11px; border-radius: 12px;
+  border: 1.5px solid var(--plan-line); background: var(--plan-soft); color: var(--ink);
+  font-size: 14px; font-weight: 700; line-height: 1.3; text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: border-color .15s ease, transform .15s ease, background-color .15s ease;
+}
+.hplan:hover { border-color: var(--plan-solid); transform: translateY(-1px); }
+.hplan-time { font-weight: 800; }
+.hplan-tag {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--plan-ink);
+}
+.hplan-arrow { font-size: 12px; opacity: .7; }
+.hplan.is-now { background: var(--plan-solid); border-color: var(--plan-solid); color: #fff; }
+.hplan.is-now .hplan-tag { color: #fff; }
+.hplan.is-past { opacity: .66; border-style: dashed; background: transparent; }
+.hplan.is-past .hplan-time { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.hplan-empty { font-size: 13px; font-weight: 500; color: var(--mut); }
+
+/* ============================== АДРЕСИ: ПАНЕЛЬ ПОШУКУ ============================== */
+
+.toolbar {
+  position: sticky; top: 0; z-index: 40;
+  margin: 0 -8px; padding: 10px 8px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.search { position: relative; }
+.search > svg {
+  position: absolute; left: 17px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; color: var(--mut); pointer-events: none;
+}
+.search input {
+  width: 100%; height: 54px; padding: 0 52px 0 48px;
+  font-size: 16px; font-weight: 500; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--line-2); border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s, box-shadow .15s;
+}
+.search input::placeholder { color: var(--mut); opacity: .9; }
+.search input::-webkit-search-cancel-button,
+.search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+.search input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--sun-soft); }
+.clear {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px;
+  background: transparent; color: var(--mut); font-size: 24px; line-height: 1; cursor: pointer;
+  display: grid; place-items: center;
+}
+.clear:hover { background: var(--card-2); color: var(--ink); }
+
+.tabs-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; min-height: 42px; }
+.tabs {
+  display: inline-flex; gap: 4px; padding: 4px;
+  background: var(--card-2); border: 1px solid var(--line); border-radius: 999px;
+}
+.tab {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 8px 15px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2);
+  font-size: 13.5px; font-weight: 700; line-height: 1.25; cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.tab-q {
+  padding: 2px 7px; border-radius: 999px; background: var(--sun); color: var(--on-sun);
+  font-size: 11.5px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums;
+}
+.tool-note { font-size: 13px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.search-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+  font-size: 14px; font-weight: 600; color: var(--ink-2);
+}
+.search-summary b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+.linkbtn {
+  appearance: none; padding: 4px 2px; border: 0; background: transparent; color: var(--ink);
+  font-size: 13.5px; font-weight: 700; cursor: pointer; text-decoration: underline;
+  text-decoration-color: var(--sun); text-decoration-thickness: 3px; text-underline-offset: 3px;
+}
+.linkbtn:hover { text-decoration-color: var(--ink); }
+
+/* ============================== АДРЕСИ: СПИСКИ ============================== */
+
+.address-body { padding-top: 2px; }
+
+.subcard {
+  margin-top: 14px; padding: 20px 24px 18px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: var(--shadow-sm); scroll-margin-top: 138px;
+}
+.subcard.is-picked { border-color: var(--ink); box-shadow: 0 0 0 3px var(--sun), var(--shadow-sm); }
+.subhead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 2px; }
+.subbadge { font-size: 20px; font-weight: 800; letter-spacing: -.015em; line-height: 1.25; }
+.subcount {
+  padding: 3px 10px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line);
+  font-size: 12.5px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pick-sub { margin-left: auto; padding: 7px 12px; font-size: 13px; }
+
+.group + .group { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line-2); }
+.ghead {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 12px 0 8px;
+  font-size: 13px; font-weight: 800; letter-spacing: .065em; text-transform: uppercase; line-height: 1.35; color: var(--ink-2);
+}
+.ghead svg { width: 15px; height: 15px; flex: none; color: var(--mut); }
+.gcount { margin-left: 2px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--mut); }
+
+ul.addr {
+  list-style: none; margin: 0; padding: 0;
+  columns: 300px; column-gap: 36px;
+  font-size: 14.5px; line-height: 1.5; color: var(--ink);
+}
+ul.addr li { break-inside: avoid; -webkit-column-break-inside: avoid; padding: 3px 0; overflow-wrap: anywhere; }
+
+.filternote {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+  margin-top: 14px; padding: 11px 15px; border-radius: 16px;
+  background: var(--sun-soft); border: 1px solid var(--line);
+  font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+}
+.filternote b { color: var(--ink); font-weight: 800; }
+
+/* ---- акордеон «Усі черги» ---- */
+
+.qacc {
+  margin-top: 12px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 20px; box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.qacc summary {
+  list-style: none; display: flex; align-items: center; gap: 12px 14px; padding: 14px 18px;
+  cursor: pointer; user-select: none; transition: background-color .15s;
+}
+.qacc summary::-webkit-details-marker { display: none; }
+.qacc summary:hover { background: var(--hover); }
+.qacc summary:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: 20px; }
+.acc-num {
+  flex: none; width: 44px; height: 44px; border-radius: 14px;
+  display: grid; place-items: center; background: var(--card-2); border: 1px solid var(--line);
+  font-size: 23px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+.qacc.is-mine .acc-num { background: var(--sun); border-color: var(--sun); color: var(--on-sun); }
+.acc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.acc-main b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+.acc-main b em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); margin-left: 4px; }
+.acc-times { font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.acc-count { font-size: 13px; font-weight: 600; color: var(--mut); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.acc-chev { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--ink-2); transition: transform .2s ease; }
+.acc-chev svg { width: 16px; height: 16px; }
+.qacc[open] .acc-chev { transform: rotate(180deg); }
+.acc-body { padding: 2px 20px 16px; border-top: 1px solid var(--line); }
+.qacc .subcard {
+  margin: 0; padding: 16px 0 2px; background: transparent; border: 0; border-radius: 0; box-shadow: none;
+}
+.qacc .subcard + .subcard { border-top: 1px dashed var(--line-2); margin-top: 14px; }
+.qacc .subcard.is-picked { box-shadow: none; }
+
+/* ============================== РЕЗУЛЬТАТИ ПОШУКУ ============================== */
+
+.hits {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px;
+}
+.hit {
+  appearance: none; display: flex; flex-direction: column; gap: 4px;
+  padding: 11px 14px 12px; text-align: left; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow-sm); cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.hit:hover { border-color: var(--ink); transform: translateY(-1px); }
+.hit-addr { font-size: 15px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.hit mark { background: var(--sun); color: var(--on-sun); padding: 0 2px; border-radius: 4px; }
+.hit-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px;
+  font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--ink-2);
+}
+.qtag {
+  display: inline-block; padding: 2px 8px; border-radius: 7px;
+  background: var(--ink); color: var(--bg); font-size: 11.5px; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+}
+.hit-times { font-size: 12.5px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; line-height: 1.4; }
+
+.more-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 4px; }
+.more-note { font-size: 12.5px; color: var(--mut); font-variant-numeric: tabular-nums; }
+
+.empty {
+  margin-top: 14px; padding: 28px 22px; text-align: center;
+  background: var(--card); border: 1.5px dashed var(--line-2); border-radius: 20px;
+  font-size: 14.5px; line-height: 1.55; color: var(--mut);
+}
+.empty b { display: block; margin-bottom: 4px; font-size: 19px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+
+/* ============================== ПІДКАЗКА / ТОСТ / ПІДВАЛ ============================== */
+
+.tip {
+  position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
+  padding: 8px 11px; border-radius: 11px;
+  background: #15171c; color: #fffdf8; border: 1px solid rgba(255, 255, 255, .14);
+  font-size: 12.5px; line-height: 1.4; white-space: nowrap;
+  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, .5);
+  transform: translate(-50%, -100%);
+}
+.tip.is-below { transform: translate(-50%, 0); }
+.tip b { color: var(--sun); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tip span { color: #d6d8de; }
+
+.ptoast {
+  position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 90;
+  transform: translateX(-50%);
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 14px;
+  max-width: calc(100% - 24px); padding: 9px 10px 9px 18px; border-radius: 22px;
+  background: #15171c; color: #fffdf8; border: 1px solid rgba(255, 255, 255, .16);
+  font-size: 13.5px; font-weight: 600; line-height: 1.3;
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, .55);
+}
+.ptoast b { color: var(--sun); font-weight: 800; font-variant-numeric: tabular-nums; }
+.ptoast button {
+  appearance: none; padding: 8px 14px; border: 0; border-radius: 999px; white-space: nowrap;
+  background: var(--sun); color: var(--on-sun); font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.ptoast button:hover { filter: brightness(1.04); }
+
+.footer {
+  margin-top: 46px; padding: 26px 0 34px;
+  background: var(--card-2); border-top: 1px solid var(--line);
+  font-size: 13px; line-height: 1.65; color: var(--mut);
+}
+.footer .wrap { display: grid; gap: 7px; }
+.footer p { max-width: 100ch; }
+.footer b { color: var(--ink-2); font-weight: 700; }
+
+/* ============================== АДАПТИВ ============================== */
+
+@media (max-width: 980px) {
+  .picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero { padding: 24px 24px 24px; }
+  .chart { --lab: 190px; }
+}
+
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 28px); }
+  .masthead .wrap { padding-top: 26px; padding-bottom: 24px; }
+  .masthead h1 { font-size: clamp(32px, 8.4vw, 46px); }
+  .lede { margin-top: 16px; }
+  .section { padding-top: 28px; }
+  .sec-head p { font-size: 14px; }
+  .chart-card { padding: 20px 14px 16px; border-radius: 22px; }
+  .chart { --lab: 122px; --gap: 8px; --rowpad: 6px; }
+  .ruler-track span { font-size: 10.5px; }
+  .qname { font-size: 14.5px; gap: 5px; }
+  .qyours { font-size: 8.5px; padding: 2px 4px; letter-spacing: .06em; }
+  .qstat { font-size: 11px; gap: 5px; }
+  .qstat i { width: 7px; height: 7px; }
+  .qtrack-area { min-height: 46px; }
+  .qtrack { height: 32px; border-radius: 9px; }
+  .qrow { padding-top: 6px; padding-bottom: 6px; }
+  .legend { font-size: 12.5px; gap: 8px 14px; }
+  .legend .legend-hint { margin-left: 0; flex-basis: 100%; }
+  .subcard { padding: 18px 16px 14px; border-radius: 18px; }
+  .acc-body { padding: 2px 14px 14px; }
+  .qacc summary { padding: 13px 14px; gap: 10px; }
+  .acc-count { display: none; }
+  .hits { grid-template-columns: 1fr; }
+  .toolbar { margin: 0 -6px; padding-inline: 6px; }
+  .plan-card { padding: 20px 14px 16px; border-radius: 22px; }
+  .plist { grid-template-columns: 1fr; }
+  .pitem-time { font-size: 21px; }
+  .pitem.is-arch .pitem-time { font-size: 19px; }
+}
+
+@media (max-width: 620px) {
+  .hero { padding: 20px 18px 22px; gap: 18px; border-radius: 22px; }
+  .hero-top { flex-direction: column; gap: 16px; }
+  .hero-state { align-items: flex-start; text-align: left; min-width: 0; margin-left: 0; width: 100%; }
+  .state-main, .state-foot { justify-content: flex-start; }
+  .hero-num { width: 60px; height: 60px; font-size: 35px; border-radius: 17px; }
+  .hero-tl { padding-inline: 4px; }
+  .htrack-wrap { height: 48px; margin-top: 36px; }
+  .hticks { font-size: 11px; }
+  .winrow { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .win { font-size: 14px; padding: 7px 10px; }
+  .hplan { font-size: 13.5px; padding: 7px 10px; }
+  .subpicker { margin-top: 14px; }
+  .sub-hint { margin-left: 0; flex-basis: 100%; }
+  .search input { height: 50px; font-size: 16px; padding-left: 44px; padding-right: 46px; }
+  .search > svg { left: 14px; }
+  .tabs-row { margin-top: 8px; }
+  .tool-note { display: none; }
+  .preview-bar { padding: 10px 12px; }
+  .legend .legend-hint { display: none; }
+}
+
+@media (max-width: 560px) {
+  .ruler-track span.minor { display: none; }
+  .picker { gap: 8px; }
+  .qbtn { padding: 11px 10px 10px; gap: 8px; border-radius: 15px; }
+  .qbtn-num { font-size: 27px; }
+  .qbtn-word { font-size: 10px; letter-spacing: .08em; }
+  .qbtn-st { font-size: 11px; gap: 5px; }
+  .qbtn-st i { width: 7px; height: 7px; margin-top: 3px; }
+  .qbtn[aria-pressed="true"] { box-shadow: 3px 3px 0 var(--on-sun); }
+}
+
+@media (max-width: 400px) {
+  .chart { --lab: 108px; }
+  .qname { font-size: 13.5px; }
+  .qstat { font-size: 10.5px; }
+  .clockbox { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#my">Перейти до графіка</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="mast-top">
+      <div class="brand">
+        <p class="eyebrow">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 2 4.6 13.3h5.6L9.1 22l9-11.8h-5.8L13.2 2z"/></svg>
+          Херсонський енерговузол
+        </p>
+        <h1>Графік відключень світла</h1>
+      </div>
+      <div class="clockbox">
+        <div class="clock" aria-label="Поточний час">
+          <div class="clock-time"><span id="clockHM">--:--</span><span id="clockS">--</span></div>
+          <div class="clock-date" id="clockDate">завантаження…</div>
+        </div>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Змінити тему">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6 6.2 6.2M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="lede">Екстрені відключення електричних мереж. <b>Оберіть свою чергу</b> — сторінка покаже, коли у вас вимкнуть світло і коли повернуть, а червона лінія на шкалі позначить поточний час.</p>
+    <div class="chips">
+      <span class="chip is-sun" id="metaUpdated">Оновлено 18.12.2026 23:36</span>
+      <span class="chip" id="metaCounts">6 черг · 18 підчерг · 1027 адрес</span>
+      <span class="chip">Час відключень орієнтовний</span>
+    </div>
+  </div>
+</header>
+
+<noscript><div class="wrap"><p class="empty"><b>Потрібен JavaScript</b>Графік інтерактивний, тому для його роботи увімкніть JavaScript у браузері.</p></div></noscript>
+
+<main>
+  <!-- ====================== МОЯ ЧЕРГА ====================== -->
+  <section class="wrap section" id="my" aria-labelledby="h-my">
+    <div class="sec-head">
+      <h2 id="h-my">Моя черга</h2>
+      <p>Натисніть на номер своєї черги — графік, статус і список адрес підлаштуються під неї.</p>
+    </div>
+    <div class="picker" id="queuePicker" role="group" aria-label="Вибір черги"></div>
+    <div class="subpicker" id="subPicker" role="group" aria-label="Вибір підчерги"></div>
+    <div id="hero" class="hero card" aria-live="off"></div>
+  </section>
+
+  <!-- ====================== ПЛАНОВІ (TELEGRAM) ====================== -->
+  <section class="wrap section" id="planned" aria-labelledby="h-planned">
+    <div class="sec-head">
+      <h2 id="h-planned">Планові відключення з Telegram</h2>
+      <p>Повідомлення про планові відключення з Telegram-каналів <span id="tgChannelLinks"><a class="inline-link" href="https://t.me/yaroslavshanko" target="_blank" rel="noopener">«Шанько Ярослав — Офіційна сторінка»</a> та <a class="inline-link" href="https://t.me/kherson_resident_news" target="_blank" rel="noopener">«Херсонець 🇺🇦»</a></span>. Це окремі анонсовані вікна — вони можуть не збігатися з екстреним графіком.</p>
+    </div>
+    <div class="card plan-card">
+      <div class="plan-head">
+        <div class="plan-title-wrap">
+          <p class="kicker">Планові відключення · Херсонобленерго</p>
+          <h3 class="plan-date" id="planDate">Сьогодні</h3>
+        </div>
+        <div class="plan-tools">
+          <span class="plan-updated" id="planUpdated">Оновлено: —</span>
+          <span class="plan-channels" id="tgChannelBtns">
+            <a class="ghost-btn plan-ch-btn" href="https://t.me/yaroslavshanko" target="_blank" rel="noopener">Шанько Ярослав</a>
+            <a class="ghost-btn plan-ch-btn" href="https://t.me/kherson_resident_news" target="_blank" rel="noopener">Херсонець 🇺🇦</a>
+          </span>
+        </div>
+      </div>
+      <div id="planBody"></div>
+    </div>
+  </section>
+
+  <!-- ====================== УСІ ЧЕРГИ ====================== -->
+  <section class="wrap section" id="all" aria-labelledby="h-all">
+    <div class="card chart-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2 id="h-all">Усі черги на добу</h2>
+          <p>Темні ділянки — без світла, жовті — світло є. Наведіть курсор на шкалу, щоб побачити стан черги в будь-яку хвилину, а натисніть на рядок, щоб зробити чергу своєю.</p>
+        </div>
+        <button type="button" class="ghost-btn" id="previewToggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 1.8"/></svg>
+          <span id="previewToggleText">Подивитися на інший час</span>
+        </button>
+      </div>
+      <div class="preview-bar" id="previewBar" hidden>
+        <label for="timeSlider">Графік на годину</label>
+        <input type="range" id="timeSlider" min="0" max="1439" step="5" value="720" aria-label="Оберіть час доби для перегляду графіка">
+        <output for="timeSlider" id="previewOut">12:00</output>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw-on"></i>світло є</span>
+        <span><i class="sw-off"></i>без світла</span>
+        <span><i class="sw-now"></i>поточний час</span>
+        <span id="legendPlan" hidden><i class="sw-plan"></i>планове (Telegram)</span>
+        <span class="legend-hint">червона лінія рухається разом із часом</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================== АДРЕСИ ====================== -->
+  <section class="wrap section" id="addresses" aria-labelledby="h-addr">
+    <div class="sec-head">
+      <h2 id="h-addr">Адреси та пошук</h2>
+      <p>Введіть назву вулиці — знайдемо чергу, підчергу та час відключень. Або перегляньте списки адрес за чергами.</p>
+    </div>
+    <div class="toolbar" id="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <label class="sr-only" for="search">Пошук за адресою</label>
+        <input type="search" id="search" placeholder="Знайти вулицю чи адресу: наприклад, Перекопська або Шуменська" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="clear" id="clearBtn" aria-label="Очистити пошук" hidden>×</button>
+      </div>
+      <div class="tabs-row">
+        <div class="tabs" id="tabs" role="tablist" aria-label="Які адреси показати">
+          <button type="button" class="tab" id="tabMy" role="tab" data-tab="my" aria-selected="true">Моя черга <span class="tab-q" id="tabMyQ">1</span></button>
+          <button type="button" class="tab" id="tabAll" role="tab" data-tab="all" aria-selected="false">Усі черги</button>
+        </div>
+        <span class="tool-note" id="toolNote"></span>
+        <div class="search-summary" id="searchSummary" hidden><span id="searchCount" aria-live="polite"></span><button type="button" class="linkbtn" data-action="cancel-search">Скасувати пошук</button></div>
+      </div>
+    </div>
+    <div id="addressBody" class="address-body"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><b>Час відключень орієнтовний.</b> У разі зміни ситуації в енергосистемі графік може коригуватися диспетчером. Якщо у вас є точніша інформація від обленерго — орієнтуйтеся на неї.</p>
+    <p id="footSource"></p>
+    <p>Сторінка автономна: працює без інтернету, нічого не надсилає на сервер і запам’ятовує вашу чергу лише в цьому браузері.</p>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="ptoast" id="ptoast" role="status" hidden>
+  <span>Режим перегляду: графік на <b id="toastTime">12:00</b></span>
+  <button type="button" id="toastReset">Повернутися до зараз</button>
+</div>
+
+<script id="telegram-data" type="application/json">{"channels":[{"username":"yaroslavshanko","title":"Шанько Ярослав - Офіційна сторінка","url":"https://t.me/yaroslavshanko"},{"username":"kherson_resident_news","title":"Херсонець 🇺🇦","url":"https://t.me/kherson_resident_news"}],"fetched_at":"2026-12-20T21:08:48+02:00","fetched_label":"20.12.2026 21:08","updated":{"yaroslavshanko":"20.12.2026 21:08","kherson_resident_news":"20.12.2026 21:08"},"messages":[{"channel":"kherson_resident_news","id":17292,"url":"https://t.me/kherson_resident_news/17292","published_utc":"2026-12-14T15:58:13+00:00","published_kyiv":"2026-12-14T17:58:13+02:00","published_date":"2026-12-14","published_hhmm":"17:58","published_label":"14.12 о 17:58","date":"2026-12-14","start":"18:00","end":"21:00","queues":[{"n":3,"subs":["3.3"]}],"text":"⚡️Ориентировочно с 18:00⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й очереди (подгруппы 3.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/gpv.xls\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"kherson_resident_news","id":17294,"url":"https://t.me/kherson_resident_news/17294","published_utc":"2026-12-14T17:53:53+00:00","published_kyiv":"2026-12-14T19:53:53+02:00","published_date":"2026-12-14","published_hhmm":"19:53","published_label":"14.12 о 19:53","date":"2026-12-14","start":"20:00","end":"23:00","queues":[{"n":2,"subs":["2.3"]},{"n":3,"subs":["3.2"]}],"text":"⚡️Ориентировочно с 20:00⏱️ до 23:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й и 3-й очередей (подгрупп 2.3 и 3.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/gpv.xls\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"kherson_resident_news","id":17297,"url":"https://t.me/kherson_resident_news/17297","published_utc":"2026-12-14T19:41:16+00:00","published_kyiv":"2026-12-14T21:41:16+02:00","published_date":"2026-12-14","published_hhmm":"21:41","published_label":"14.12 о 21:41","date":"2026-12-14","start":"21:45","end":"00:00","queues":[{"n":4,"subs":["4.2"]}],"text":"⚡️Ориентировочно с 21:45⏱️ до 00:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 4-й очереди (подгруппы 4.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"kherson_resident_news","id":17299,"url":"https://t.me/kherson_resident_news/17299","published_utc":"2026-12-15T12:09:33+00:00","published_kyiv":"2026-12-15T14:09:33+02:00","published_date":"2026-12-15","published_hhmm":"14:09","published_label":"15.12 о 14:09","date":"2026-12-15","start":"14:20","end":"16:00","queues":[{"n":5,"subs":["5.1","5.2","5.3"]}],"text":"⚡️Ориентировочно с 14:20⏱️ до 16:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 5-й очереди (подгрупп 5.1, 5.2 и 5.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"kherson_resident_news","id":17301,"url":"https://t.me/kherson_resident_news/17301","published_utc":"2026-12-15T13:52:24+00:00","published_kyiv":"2026-12-15T15:52:24+02:00","published_date":"2026-12-15","published_hhmm":"15:52","published_label":"15.12 о 15:52","date":"2026-12-15","start":"16:00","end":"19:00","queues":[{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"⚡️Ориентировочно с 16:00⏱️ до 19:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 6-й очереди (подгрупп 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"kherson_resident_news","id":17302,"url":"https://t.me/kherson_resident_news/17302","published_utc":"2026-12-15T15:28:30+00:00","published_kyiv":"2026-12-15T17:28:30+02:00","published_date":"2026-12-15","published_hhmm":"17:28","published_label":"15.12 о 17:28","date":"2026-12-15","start":"18:00","end":"21:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]}],"text":"⚡️Ориентировочно с 18:00⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й очереди (подгрупп 1.1, 1.2 и 1.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"kherson_resident_news","id":17313,"url":"https://t.me/kherson_resident_news/17313","published_utc":"2026-12-16T12:52:44+00:00","published_kyiv":"2026-12-16T14:52:44+02:00","published_date":"2026-12-16","published_hhmm":"14:52","published_label":"16.12 о 14:52","date":"2026-12-16","start":"15:00","end":"18:00","queues":[{"n":3,"subs":["3.2","3.3"]}],"text":"⚡️Ориентировочно с 15:00⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й очереди (подгрупп 3.2 и 3.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"id":8577,"url":"https://t.me/yaroslavshanko/8577","published_utc":"2026-12-16T12:51:28+00:00","published_kyiv":"2026-12-16T14:51:28+02:00","published_date":"2026-12-16","published_hhmm":"14:51","published_label":"16.12 о 14:51","date":"2026-12-16","start":"15:00","end":"18:00","queues":[{"n":3,"subs":["3.2","3.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 3 (підчерги 3.2, 3.3).\n\nОрієнтовний час відключення: з 15:00 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/","channel":"yaroslavshanko"},{"id":8588,"url":"https://t.me/yaroslavshanko/8588","published_utc":"2026-12-16T14:51:37+00:00","published_kyiv":"2026-12-16T16:51:37+02:00","published_date":"2026-12-16","published_hhmm":"16:51","published_label":"16.12 о 16:51","date":"2026-12-16","start":"16:00","end":"19:00","queues":[{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 6 (підчерги 6.1, 6.2, 6.3).\n\nОрієнтовний час відключення: з 16:00 до 19:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/","channel":"yaroslavshanko"},{"channel":"kherson_resident_news","id":17314,"url":"https://t.me/kherson_resident_news/17314","published_utc":"2026-12-16T15:16:26+00:00","published_kyiv":"2026-12-16T17:16:26+02:00","published_date":"2026-12-16","published_hhmm":"17:16","published_label":"16.12 о 17:16","date":"2026-12-16","start":"17:45","end":"21:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]}],"text":"⚡️Ориентировочно с 17:45⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й очереди (подгрупп 1.1, 1.2 и 1.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8592,"url":"https://t.me/yaroslavshanko/8592","published_utc":"2026-12-16T15:15:09+00:00","published_kyiv":"2026-12-16T17:15:09+02:00","published_date":"2026-12-16","published_hhmm":"17:15","published_label":"16.12 о 17:15","date":"2026-12-16","start":"17:45","end":"21:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3).\n\nОрієнтовний час відключення: з 17:45 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17315,"url":"https://t.me/kherson_resident_news/17315","published_utc":"2026-12-16T16:48:17+00:00","published_kyiv":"2026-12-16T18:48:17+02:00","published_date":"2026-12-16","published_hhmm":"18:48","published_label":"16.12 о 18:48","date":"2026-12-16","start":"19:00","end":"22:00","queues":[{"n":4,"subs":["4.1","4.2","4.3","4.4"]}],"text":"⚡️Ориентировочно с 19:00⏱️ до 22:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 4-й очереди (подгрупп 4.1, 4.2, 4.3 и 4.4).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8593,"url":"https://t.me/yaroslavshanko/8593","published_utc":"2026-12-16T16:46:32+00:00","published_kyiv":"2026-12-16T18:46:32+02:00","published_date":"2026-12-16","published_hhmm":"18:46","published_label":"16.12 о 18:46","date":"2026-12-16","start":"19:00","end":"22:00","queues":[{"n":4,"subs":["4.1","4.2","4.3","4.4"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 16.12, планується відключення електроенергії черги 4 (підчерги 4.1, 4.2, 4.3, 4.4).\n\nОрієнтовний час відключення: з 19:00 до 22:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"yaroslavshanko","id":8604,"url":"https://t.me/yaroslavshanko/8604","published_utc":"2026-12-17T06:00:38+00:00","published_kyiv":"2026-12-17T08:00:38+02:00","published_date":"2026-12-17","published_hhmm":"08:00","published_label":"17.12 о 08:00","date":"2026-12-17","start":"08:00","end":"10:00","queues":[{"n":6,"subs":["6.1"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 6 (підчерги 6.1).\n\nОрієнтовний час відключення: з 8:00 до 10:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"yaroslavshanko","id":8605,"url":"https://t.me/yaroslavshanko/8605","published_utc":"2026-12-17T06:43:06+00:00","published_kyiv":"2026-12-17T08:43:06+02:00","published_date":"2026-12-17","published_hhmm":"08:43","published_label":"17.12 о 08:43","date":"2026-12-17","start":"09:00","end":"12:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3).\n\nОрієнтовний час відключення: з 9:00 до 12:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17323,"url":"https://t.me/kherson_resident_news/17323","published_utc":"2026-12-17T07:52:22+00:00","published_kyiv":"2026-12-17T09:52:22+02:00","published_date":"2026-12-17","published_hhmm":"09:52","published_label":"17.12 о 09:52","date":"2026-12-17","start":"10:00","end":"13:00","queues":[{"n":4,"subs":["4.1","4.2","4.3","4.4"]}],"text":"⚡️Ориентировочно с 10:00⏱️ до 13:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 4-й очереди (подгрупп 4.1, 4.2, 4.3 и 4.4).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8606,"url":"https://t.me/yaroslavshanko/8606","published_utc":"2026-12-17T07:38:14+00:00","published_kyiv":"2026-12-17T09:38:14+02:00","published_date":"2026-12-17","published_hhmm":"09:38","published_label":"17.12 о 09:38","date":"2026-12-17","start":"10:00","end":"13:00","queues":[{"n":4,"subs":["4.1","4.2","4.3","4.4"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 4 (підчерги 4.1, 4.2, 4.3, 4.4).\n\nОрієнтовний час відключення: з 10:00 до 13:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17324,"url":"https://t.me/kherson_resident_news/17324","published_utc":"2026-12-17T09:38:46+00:00","published_kyiv":"2026-12-17T11:38:46+02:00","published_date":"2026-12-17","published_hhmm":"11:38","published_label":"17.12 о 11:38","date":"2026-12-17","start":"12:00","end":"15:00","queues":[{"n":2,"subs":["2.1","2.2","2.3"]}],"text":"⚡️Ориентировочно с 12:00⏱️ до 15:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й очереди (подгрупп 2.1, 2.2 и 2.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8609,"url":"https://t.me/yaroslavshanko/8609","published_utc":"2026-12-17T09:35:02+00:00","published_kyiv":"2026-12-17T11:35:02+02:00","published_date":"2026-12-17","published_hhmm":"11:35","published_label":"17.12 о 11:35","date":"2026-12-17","start":"12:00","end":"15:00","queues":[{"n":2,"subs":["2.1","2.2","2.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 2 (підчерги 2.1; 2.2; 2.3).\n\nОрієнтовний час відключення: з 12:00 до 15:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17326,"url":"https://t.me/kherson_resident_news/17326","published_utc":"2026-12-17T10:34:46+00:00","published_kyiv":"2026-12-17T12:34:46+02:00","published_date":"2026-12-17","published_hhmm":"12:34","published_label":"17.12 о 12:34","date":"2026-12-17","start":"13:00","end":"16:00","queues":[{"n":5,"subs":["5.1","5.2","5.3"]}],"text":"⚡️Ориентировочно с 13:00⏱️ до 16:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 5-й очереди (подгрупп 5.1, 5.2 и 5.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8610,"url":"https://t.me/yaroslavshanko/8610","published_utc":"2026-12-17T10:33:59+00:00","published_kyiv":"2026-12-17T12:33:59+02:00","published_date":"2026-12-17","published_hhmm":"12:33","published_label":"17.12 о 12:33","date":"2026-12-17","start":"13:00","end":"16:00","queues":[{"n":5,"subs":["5.1","5.2","5.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 5 (підчерги 5.1, 5.2, 5.3).\n\nОрієнтовний час відключення: з 13:00 до 16:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17329,"url":"https://t.me/kherson_resident_news/17329","published_utc":"2026-12-17T12:49:24+00:00","published_kyiv":"2026-12-17T14:49:24+02:00","published_date":"2026-12-17","published_hhmm":"14:49","published_label":"17.12 о 14:49","date":"2026-12-17","start":"15:00","end":"18:00","queues":[{"n":3,"subs":["3.2","3.3"]}],"text":"⚡️Ориентировочно с 15:00⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й очереди (подгрупп 3.2 и 3.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8617,"url":"https://t.me/yaroslavshanko/8617","published_utc":"2026-12-17T12:48:46+00:00","published_kyiv":"2026-12-17T14:48:46+02:00","published_date":"2026-12-17","published_hhmm":"14:48","published_label":"17.12 о 14:48","date":"2026-12-17","start":"15:00","end":"18:00","queues":[{"n":3,"subs":["3.2","3.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 3 (підчерги 3.2; 3.3).\n\nОрієнтовний час відключення: з 15:00 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17334,"url":"https://t.me/kherson_resident_news/17334","published_utc":"2026-12-17T13:57:15+00:00","published_kyiv":"2026-12-17T15:57:15+02:00","published_date":"2026-12-17","published_hhmm":"15:57","published_label":"17.12 о 15:57","date":"2026-12-17","start":"16:00","end":"19:00","queues":[{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"⚡️Ориентировочно с 16:00⏱️ до 19:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 6-й очереди (подгрупп 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8619,"url":"https://t.me/yaroslavshanko/8619","published_utc":"2026-12-17T13:36:32+00:00","published_kyiv":"2026-12-17T15:36:32+02:00","published_date":"2026-12-17","published_hhmm":"15:36","published_label":"17.12 о 15:36","date":"2026-12-17","start":"16:00","end":"19:00","queues":[{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 17.12, планується відключення електроенергії черги 6 (підчерги 6.1, 6.2, 6.3).\n\nОрієнтовний час відключення: з 16:00 до 19:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"yaroslavshanko","id":8675,"url":"https://t.me/yaroslavshanko/8675","published_utc":"2026-12-19T06:50:42+00:00","published_kyiv":"2026-12-19T08:50:42+02:00","published_date":"2026-12-19","published_hhmm":"08:50","published_label":"19.12 о 08:50","date":"2026-12-19","start":"09:00","end":"12:00","queues":[{"n":4,"subs":["4.1","4.2","4.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 9:00 до 12:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17387,"url":"https://t.me/kherson_resident_news/17387","published_utc":"2026-12-19T12:34:58+00:00","published_kyiv":"2026-12-19T14:34:58+02:00","published_date":"2026-12-19","published_hhmm":"14:34","published_label":"19.12 о 14:34","date":"2026-12-19","start":"15:00","end":"18:00","queues":[{"n":3,"subs":["3.1","3.2","3.3"]},{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"⚡️Ориентировочно с 15:00⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й и 6-й очередей (подгрупп 3.1, 3.2, 3.3, 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8686,"url":"https://t.me/yaroslavshanko/8686","published_utc":"2026-12-19T12:31:11+00:00","published_kyiv":"2026-12-19T14:31:11+02:00","published_date":"2026-12-19","published_hhmm":"14:31","published_label":"19.12 о 14:31","date":"2026-12-19","start":"15:00","end":"18:00","queues":[{"n":3,"subs":["3.1","3.2","3.3"]},{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 3 (підчерги 3.1, 3.2, 3.3), черги 6 (підчерги 6.1, 6.2, 6.3)\n\nОрієнтовний час відключення: з 15:00 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17396,"url":"https://t.me/kherson_resident_news/17396","published_utc":"2026-12-19T15:38:03+00:00","published_kyiv":"2026-12-19T17:38:03+02:00","published_date":"2026-12-19","published_hhmm":"17:38","published_label":"19.12 о 17:38","date":"2026-12-19","start":"17:30","end":"21:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]},{"n":4,"subs":["4.1","4.2","4.3"]}],"text":"⚡️Ориентировочно с 17:30⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й и 4-й очередей (подгрупп 1.1, 1.2, 1.3, 4.1, 4.2 и 4.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8691,"url":"https://t.me/yaroslavshanko/8691","published_utc":"2026-12-19T15:16:29+00:00","published_kyiv":"2026-12-19T17:16:29+02:00","published_date":"2026-12-19","published_hhmm":"17:16","published_label":"19.12 о 17:16","date":"2026-12-19","start":"17:30","end":"21:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]},{"n":4,"subs":["4.1","4.2","4.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3), черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 17:30 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"yaroslavshanko","id":8692,"url":"https://t.me/yaroslavshanko/8692","published_utc":"2026-12-19T16:05:22+00:00","published_kyiv":"2026-12-19T18:05:22+02:00","published_date":"2026-12-19","published_hhmm":"18:05","published_label":"19.12 о 18:05","date":"2026-12-19","start":"18:00","end":"21:00","queues":[{"n":6,"subs":["6.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 6 (підчерга 6.3).\n\nОрієнтовний час відключення: з 18:00 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17399,"url":"https://t.me/kherson_resident_news/17399","published_utc":"2026-12-19T18:21:39+00:00","published_kyiv":"2026-12-19T20:21:39+02:00","published_date":"2026-12-19","published_hhmm":"20:21","published_label":"19.12 о 20:21","date":"2026-12-19","start":"20:30","end":"23:30","queues":[{"n":2,"subs":["2.1","2.2"]},{"n":5,"subs":["5.1","5.2"]}],"text":"⚡️Ориентировочно с 20:30⏱️ до 23:30⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й и 5-й очередей (подгрупп 2.1, 2.2, 5.1 и 5.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8698,"url":"https://t.me/yaroslavshanko/8698","published_utc":"2026-12-19T18:17:01+00:00","published_kyiv":"2026-12-19T20:17:01+02:00","published_date":"2026-12-19","published_hhmm":"20:17","published_label":"19.12 о 20:17","date":"2026-12-19","start":"20:30","end":"23:30","queues":[{"n":2,"subs":["2.1","2.2"]},{"n":5,"subs":["5.1","5.2"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 19.12, планується відключення електроенергії черги 2 (підчерги 2.1, 2.2), черги 5 (підчерги 5.1, 5.2).\n\nОрієнтовний час відключення: з 20:30 до 23:30.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"yaroslavshanko","id":8701,"url":"https://t.me/yaroslavshanko/8701","published_utc":"2026-12-20T05:27:26+00:00","published_kyiv":"2026-12-20T07:27:26+02:00","published_date":"2026-12-20","published_hhmm":"07:27","published_label":"20.12 о 07:27","date":"2026-12-20","start":"07:30","end":"09:00","queues":[{"n":3,"subs":["3.1","3.2","3.3"]},{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черги 3 (підчерги 3.1, 3.2, 3.3), черги 6 (підчерги 6.1, 6.2, 6.3)\n\nОрієнтовний час відключення: з 07:30 до 09:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"yaroslavshanko","id":8702,"url":"https://t.me/yaroslavshanko/8702","published_utc":"2026-12-20T06:44:32+00:00","published_kyiv":"2026-12-20T08:44:32+02:00","published_date":"2026-12-20","published_hhmm":"08:44","published_label":"20.12 о 08:44","date":"2026-12-20","start":"09:00","end":"12:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]},{"n":4,"subs":["4.1","4.2","4.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3), черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 09:00 до 12:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"yaroslavshanko","id":8709,"url":"https://t.me/yaroslavshanko/8709","published_utc":"2026-12-20T12:08:15+00:00","published_kyiv":"2026-12-20T14:08:15+02:00","published_date":"2026-12-20","published_hhmm":"14:08","published_label":"20.12 о 14:08","date":"2026-12-20","start":"14:20","end":"15:30","queues":[{"n":5,"subs":["5.1"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черга 5 (підчерга 5.1).\n\nОрієнтовний час відключення: з 14:20 до 15:30.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17406,"url":"https://t.me/kherson_resident_news/17406","published_utc":"2026-12-20T12:18:45+00:00","published_kyiv":"2026-12-20T14:18:45+02:00","published_date":"2026-12-20","published_hhmm":"14:18","published_label":"20.12 о 14:18","date":"2026-12-20","start":"14:40","end":"18:00","queues":[{"n":3,"subs":["3.1","3.2","3.3"]},{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"⚡️Ориентировочно с 14:40⏱️ до 18:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 3-й и 6-й очередей (подгрупп 3.1, 3.2, 3.3, 6.1, 6.2 и 6.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8716,"url":"https://t.me/yaroslavshanko/8716","published_utc":"2026-12-20T12:17:22+00:00","published_kyiv":"2026-12-20T14:17:22+02:00","published_date":"2026-12-20","published_hhmm":"14:17","published_label":"20.12 о 14:17","date":"2026-12-20","start":"14:40","end":"18:00","queues":[{"n":3,"subs":["3.1","3.2","3.3"]},{"n":6,"subs":["6.1","6.2","6.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черга 3 (підчерги 3.1, 3.2, 3.3), черги 6 (підчерги 6.1, 6.2, 6.3).\n\nОрієнтовний час відключення: з 14:40 до 18:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17419,"url":"https://t.me/kherson_resident_news/17419","published_utc":"2026-12-20T15:12:36+00:00","published_kyiv":"2026-12-20T17:12:36+02:00","published_date":"2026-12-20","published_hhmm":"17:12","published_label":"20.12 о 17:12","date":"2026-12-20","start":"17:30","end":"21:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]},{"n":4,"subs":["4.1","4.2","4.3"]}],"text":"⚡️Ориентировочно с 17:30⏱️ до 21:00⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 1-й и 4-й очередей (подгрупп 1.1, 1.2, 1.3, 4.1, 4.2 и 4.3).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8726,"url":"https://t.me/yaroslavshanko/8726","published_utc":"2026-12-20T15:11:38+00:00","published_kyiv":"2026-12-20T17:11:38+02:00","published_date":"2026-12-20","published_hhmm":"17:11","published_label":"20.12 о 17:11","date":"2026-12-20","start":"17:30","end":"21:00","queues":[{"n":1,"subs":["1.1","1.2","1.3"]},{"n":4,"subs":["4.1","4.2","4.3"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черги 1 (підчерги 1.1, 1.2, 1.3), черги 4 (підчерги 4.1, 4.2, 4.3).\n\nОрієнтовний час відключення: з 17:30 до 21:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"},{"channel":"kherson_resident_news","id":17430,"url":"https://t.me/kherson_resident_news/17430","published_utc":"2026-12-20T18:51:02+00:00","published_kyiv":"2026-12-20T20:51:02+02:00","published_date":"2026-12-20","published_hhmm":"20:51","published_label":"20.12 о 20:51","date":"2026-12-20","start":"20:50","end":"23:50","queues":[{"n":2,"subs":["2.1","2.2"]},{"n":5,"subs":["5.1","5.2"]}],"text":"⚡️Ориентировочно с 20:50⏱️ до 23:50⏱️ планируется отключение электроэнергии на территории Херсона🇺🇦\n\nОтключение коснётся 2-й и 5-й очередей (подгрупп 2.1, 2.2, 5.1 и 5.2).\n\nСайт и список адресов отключения электроэнергии от АО «Херсоноблэнерго»\n🔗https://ksoe.com.ua/disconnection/\n\nТакже список адресов опубликован в комментариях под постом\n🔗https://t.me/kherson_resident_news/17380\n\n@kherson_resident_news (https://t.me/kherson_resident_news)"},{"channel":"yaroslavshanko","id":8736,"url":"https://t.me/yaroslavshanko/8736","published_utc":"2026-12-20T18:50:29+00:00","published_kyiv":"2026-12-20T20:50:29+02:00","published_date":"2026-12-20","published_hhmm":"20:50","published_label":"20.12 о 20:50","date":"2026-12-20","start":"20:50","end":"23:50","queues":[{"n":2,"subs":["2.1","2.2"]},{"n":5,"subs":["5.1","5.2"]}],"text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 20.12, планується відключення електроенергії черга 2 (підчерги 2.1, 2.2), черги 5 (підчерги 5.1, 5.2).\n\nОрієнтовний час відключення: з 20:50 до 23:50.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"}]}</script>
+<script id="schedule-data" type="application/json">{"title":"Графік екстрених відключень електричних мереж Херсонського енерговузла","source":"grafik_ekstrennih_vidkljuchen (2).pdf","pages":3,"queues":[{"n":1,"times":["00:00-03:00","09:00-12:00","18:00-21:00"],"subs":[{"id":"1.1","groups":[{"d":"м.Херсон","s":["200-річчя Херсона 2, 10-12","Добролюбова 1","Добролюбова 3-14","Кутузова 2-8","Національної Гвардії України (Сенявіна) 26","Національної Гвардії України(Сенявіна Адмірала) 26, 50-84/1","Паровозний 3-11/1","Патона 6/1, 8/2-15/5, 18-26, 29","Полковника Кедровського(Будьоного) 8, 12-12А","проїзд Патона/Таврійський проїзд 15/5","Рєпіна 5","Сенявіна/Сурікова 78/1","Станіславського 3-4, 10","Сторчеуса Руслана (Кольцова) 28-44, 46, 47А, 50","Таврійський 3-20","Шота Руставелі 9-26","ШульцаМихайла(Зрошувальний) 2-17, 19-23, 25-33","Шухевича Романа (Кутузова) 4-8, 200-річчя Херсона 3-7:1"]}]},{"id":"1.2","groups":[{"d":"м.Херсон, Шуменський","s":["Богуна Івана (Ілліча) 56, 58, 64-68","Будівельників 1/62-27А","Гордієнка Костя (Лавреньова) 4","Західна10 2/154-16А","Західна9 2-20","Костя Гордієнка(Лавреньова) 8","Лавреньова 4, 8, 12","Москвіна 72-80А","Робоча 201-299А","Святих Кирила та Мефодія(ДимитроваГ) 26-28, Нафтовиків 8-11"]}]},{"id":"1.3","groups":[{"d":"м.Херсон, Центр","s":["Бахмутська (Пугачова) 3-6А, 8-8Б, 10, б/н","Героїв Рятувальників (Олександрівська) 2-2В, 4-4А, 6, 8-8А, 10, 12, 14, 16-16Б, 18, 20, 22","Гмирьова 2, 4-8А, 35-37","Грушевського Михайла (Потьомкінська) 104В","Забалківська(Комарова) 1-3, 7-11, 13, 15, 17, 19-21, 23, 25","Залізнична 18, 20, 22-24","Залізнична(Залізничників) 18, 20, 24","Йосипа Пачоського (Спартаківський) 76, 79, 82, 84, 86, 88, 91","Козацький 8, 10-10А, 19-27","Комбайновий 9-14","КуликаІ 21-21А, 29, 31:1-корп. 7","МозолевськогоБ(Фрунзе) 2","Молодіжна 1А","Незалежності (Ушакова) 58-64","Потьомкінська(МарксаК) 58, 60, 62-94, 98-98/6, 100, 104-114, 119-121","Північний 5-7","Свердлова (Форштадтська) 18-28/68","Тираспольська 1","Торгова(Січня21) 50","Ушакова 46-50, 56-87","Філатова 2, 16/22, 18-20/27, 48","Хірурга Вороного(ЦеткінК) 1-19, 21, 23, 25, 29","Червоного Хреста 12-31А","Черкаський 22","Чернишевського 6-32"]}]}]},{"n":2,"times":["03:00-06:00","12:00-15:00","21:00-00:00"],"subs":[{"id":"2.1","groups":[{"d":"Херсон Північний","s":["49Гвардійської Херсонської дивізії 15, 19-21, 25Б-27, 31, 33, 35, 45","Антипенка 31-84, 110/37, 145/65, 147-152, 154, 156","Антипенка 85-104, 106, 108/38","Бойка 1/27-56/26, 77-77А, 79, 81А-100, 102","Бойка 57-76, 78, 80/22, 101, 103-185/42","Бучми 5/2-13, 19-25, 35-37","Вишнева(Блюхера) 59-79","Вишнева(Блюхера) 83-111","Віннера 4-121/96","Генерала Алмазова(Безродного) 2/61-32, 34, 36, 38, 40, 42, 44, 48/49-94","Говарда Джона (Некрасова) 29-77/18, 79-83, 85, 87, 89-126/8, 130/7, 132, 134, 136, 138, 140-140 А, 142, 144, 150-152","Говарда Джона (Некрасова) 78, 84, 86, 88, 129, 131, 133, 135, 137-137А, 139, 141-141А, 143, 145-149/6, 153-216, 218, 220, 222","Гридасова 3-121/90","Достоєвського 1/17-44, 46","Дровникова 1/33-54, 81, 83-106, 108/20","Дровникова 55/30-80, 82/19, 107-107А, 109-192/50","Жуковського 3А, 4А-9, 14/104-18/103, 22, 28, 31, 40","Жуковського 44/46-85/48, 95А","Жуковського/Королюка 23/109","Каштанова (Карбишева) 22-26, 28А","Королюка 30/41-80, 105, 110/25-203/54","Королюка 81/23-104, 106-108/26","Космічна 107/Північна12 119","Космічна 27, 31А, 39-41/163, 46-67/170","Космічна 82-82А, 85/104-118","ЛевицькогоТ 1-83, 85-85А, 87-87А, 89, 91, 93/84","Литвинова 29/45-81, 83, 85, 87, 106, 108-191/60","Литвинова 81/29, 84, 86, 88-105, 107/30","Литвинова/Нестерова 127/30","Лук'яненка Левка (Нестерова) 2-3, 8, 12/А","Лук'яненка Левка (Нестерова) 4-5, 9-10, 13/2-39, 45-51, 59/129, 63","Лук'яненка Левка (Нестерова) 52, 58, 62, 64, 66/61, 68, 70-119/71","Макаренка/Дровникова 34/27","Миколи Гринька(Бегми) 1/18-72/155","Миколи Гринька(Бегми) 81-82, 88-126А","Некрасова/Жуковського 105/1","Нестерова/Польова1 31/126","Огарьова 2-38, 40/8","Олени Пчілки (Тургенєва) 1-40/26","Покришева 16-18","Польова1 1/15-103, 105, 107/2А","Польова1 104, 106, 108-167, 169","Польова2 1/9-132","Польова3 1/3-132","Польова4 1-102","Польова5 1-83","Польова6 2-68","Приміський 1-8","Північна11 3-140","Північна12 3-139","Північна12/Нестерова 70/80","Північна13 2-115","Північна14 5-45, 66, 73, 75, 77, 80-82, 86-112/116","Ракетна 36/213-64","Ракетна 84, 92-108","Русової Софії (Макаренка) 39/29, 43, 47/30, 50-51/25, 55","Русової Софії (Макаренка) 7-38, 42/28","Сторчеуса Руслана (Кольцова) 48-50, 54-62","Фонвізіна 2-2А, 4А-49","ХетагуроваК 1А/34-17","ХетагуроваК 22-55/57","ХетагуроваК 63-101","Ціолковського/Королюка 25/82","Чубинського Павла(Державіна) 1/11-39","ШульцаМихайла(Зрошувальний) 18, 24","Ю.Кондратюка (Ціолковського) 2-21, 27, 31/82-39, Жуковського 1-3, 4, 13/105-14, 19/110-21, 27, 29, 34-39, 41/109, 103/36","Ю.Кондратюка (Ціолковського) 24, 28-30, 42, 46, 48, 49Гвардійської Херсонської дивізії 69, 93, 93Б, 95-113120","Ю.Кондратюка (Ціолковського) 41/81, 45-45А, 47/23, 49/24-90 Херсон Таврійський 200-річчя Херсона 37, 39, 41А-43"]}]},{"id":"2.2","groups":[{"d":"Херсон 2 та 3 Таврійський","s":["200-річчя Херсона 26:1-30, 32","49Гвардійської Херсонської дивізії 3, 5, 7:1-11А, 28-корп. 2","Вертолітний 31-38","Володимира Великого 29:2","Володимира Великого(Ворошилова) 23-29:2","Жуковського 122-131","Карбишева (Каштанова) 4","Каштанова (Карбишева) 2-12:2","Національної Гвардії України(Сенявіна Адмірала) 132-150, 154-154Б","Покришева 45:1, 45:3-57:3","Сенявіна Адмірала 27","Тарле 2-21","Чумацький 20-48, Паровозна 28"]}]},{"id":"2.3","groups":[{"d":"с.Чорнобаївка","s":["Березня8 1-53","Бульварна 1-22","Білі Акації 1-25","Визволення 1-70","Виноградна 1-21","Вознесенська(Колгоспна) 1-19","Врожайна 77","Галицька 1-6, 8-160","Гаражний 1-19А","Дружби 1-30","Закопна 1-22","Зарічна 3-15","Зворотній 2","Зворотній 2-17","Зелена роща 1-26","Калинова 2-10","Ковальський 1-9","Консервна 1-11","Крайня 2-6","Механічна 54А, 56А, 58-103","Миколаївська 1И, 43А, 51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71-86","Мирна (Січня9) 1-24","Молодіжна 1-89","Мостова 1-30","Набережна 2-68","Нижня 1-30","Нова 1-21","Овочева 1-20","Партизанська 1-21","Партизанський 1","Першотравнева 42-44А, 46-50, 52-54, 56-72, 74/1, 76А","Покровська(Комсомольська) 34-35, 37, 40-122","Південна 58","Північна 1-82","Піонерський 1-79","Робоча 1-42","Садовий 1-17","Світлий 2","Соборна(Жовтнева) 7, 9, 11, 13-15, 17-17А, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37-37а, 39, 41-70, 74-82","Спартаківський 2-20","Стадионная 48А","Стадіонна 43, 47-129","Степовий 1-6А","Східна 1-57","Таврійська 2-19А","Таврійська(Червонофлотська) 1-125","Трудова 1-24, 50, 52, 69","Українська(Радянська) 47, 51, 55, 62-66","Урожайна 55, 57, 59, 64, 66-66А, 68, 70, 75-81","Фестивальна 0-6, 8, 10, 12","Херсонська 29, 31, 33, 35, 37, 39-39А, 41, 43, 45, 47, 49, 51, 53, 54А, 56-91","Червонопрапорна(Троїцька) 1-57","Чорнобаївська 44, 53, 55-172","Чорноморська 2-20","Шкільний 2","Шуменська 1-32","Якірний 1-15","Ярова 1-17","Інтернатський 1-5"]},{"d":"с.Степанівка","s":["Больничний 6","Виноградна 30, 36","Вишнева 1-16А","Водопровідна 1-30","Вузький 1-16А","Горіхова 1-21, 23, 25, 27А, 29","Даника 1-25","Джона Говарда 1-56, 59, 61","Дитячий 1-8","Електронний 6-8","Журби 1-23","Заводська 1-15А","Залізна 1-21","Зарічна 33-93","Зелена 1-67","Кам’яна 1-16","Ломоносова 1-41","Лікарняний 1-5","Лікувальна 1-23","Літній 3-18","Малий 1-10","Музиківська 1-16А","Павлова 1-35","Планетна 1-30","Поштова 1-4/2","Профспілкова 1-37","Підхозна 1-6","Ракетна 1-37","Таврійська 30","Торговий 1-24","Травневий 11-16","Тракторна 1А-21","Христича 4А, 8-8А, 12А, 26А-28А, 36/2-54А","Христича/пров.Електронний 18/5","Шкільна 1-90","Яблучний 1-9","Інгулецька 1-13А"]},{"d":"с.Висунці","s":["Забалка 0-3","Зв’язківців 10-17","Квіткова 1-13","Лісна 0","Лісовий 1","Меліораторів 1-6","Мостобудівників 2-80","Набережна 4А-11","Новоселів 7-12","Польова 1-20","Південна 3-21","Північна 1-2","Північна1 9","Райдужна 11","Райдужний 7","Садова 5-11","Українська 0-29"]}]}]},{"n":3,"times":["06:00-09:00","15:00-18:00"],"subs":[{"id":"3.1","groups":[{"d":"м.Херсон, Дніпровський","s":["Армії28 1/167, 2А, 4, 4А-15","Бахмутська (Пугачова) 53, 59, 63, 65, 66А/113-84","Бахчисарайський (Таманський) 2","Бериславське 4-10Д","Брюллова 3-8","Бузький1 3-24","Бузький2 3-12","Видригана 11, 15, 39, 49/91-78","Водопровідний2 1/64-19","Дніпропетровська (Героїв Крут) 60, 62, 64А, 68, 70-70А, 72-72А, 74, 76/13-78, 89-89А, 91-91/2, 93, 95-95А, 97","Дністровський1 3-10","Заводська 47-84","Зелений1 4-10","Зелений2 1-16","Калініна (Січових Стрільців) 118/113","Керченський 3-28","Керченський/Севастопольська 2/68","Ковальова Влада (Смоленський) 53А-61, 63-114/57","Колективний 11","Короленка 1-33А","Крамського 1-11","Крамського 5","Кременчуцька 53, 88-корп. А, 90, 94, 96, 98-158","Кременчуцька/Молодіжна 86/49","Кримська 136","КуликаІ 60/121, 79, 80А-111/117, 115, 117, 119-121, 129-131, 131Б, 133-133В","КуликаІ/Видригана 93/50","КуликаІ/Спортивна 58/26","Ладичука 1-35, 36-44А","Ладичука 20, 77/1, 79-79/2, 81-85/120, 87, 89, 91, 93, 97/83, 99-101, 103-158","Ладичука 3-39","Левітана 1-12/6","Левітана/Шовкуненка 1/105","Лермонтова 3-10","Миру 2/163, 4-4А, 10-14, 16, 18","Молодіжна 47Б/101А, 49А","Перекопська 1/167, 163-163/2, 167-167/1","Приміський4 3-36","Радгоспний2 (Селянський2) 1/55-22","Рибацький 1-11, 13-52/3","Рибний 4-52","Севастопольська 27-70","Севастопольська/Ладичука 23/162","Севастопольська/Феодосійський 74/1","Спортивна 1/15-24","Спортивний 4-22А","Сєдова 3-10","Сєрова 10","Січових стрільців(Калініна) 86, 92, 110-138","Таманський 4-16","Трипільський 2А-26","Університетська (40років Жовтня) 112-114Д, 116, 118-118А, 120, 122, 124А, 126, 161-161Б, Айвазовського 2/55-18/14","Університетська(40роківЖовтня) 112-122, 124А-126, 161-161Б","Феодосійський 2-28","Чехова 3-10","Чорноморська 36-36А, 38-40, 42, 44-46, 48, 50, 52, 54-54/2, 56, 58, 60, 62, 64, 103-149, 153-165/76","Шевченка/Ладичука 83/85","ШевченкаТГ 52/105, 54, 56, 58, 60-79/1, 81","ШевченкаТГ/Інгульський 127/2","Шевченко 56-а","Шишкіна 3-12","Шишкіна 5","ШовкуненкаО 43-81, 83, 85, 87-117/2","Ізмайлівський 3-25"]}]},{"id":"3.2","groups":[{"d":"м.Херсон, Центр, Забалка","s":["Арнаутська(Пушкінська)/Котляревського 37/50","Богородицька(Червонофлотська) 43, 44-53, 55-95, 96-128","Білоруська 4-42","Войкова(Єврейська)/Котляревського 48/65","Героїв Рятувальників (Олександрівська) 36, 50, 52-75, 77, 81, 83, 85-85А, 87, 89, 91, 93, 95/16, 97-97/21, 99, 101, 103, 105, 107, 109-109А, 111/7, 113, 115-179А","Героїв Територіальної Оборони (Смольна) 1-4, 7-10","Грецька (Леніна) 41, 43, 74","Гірського 71-73","Економічний 4-14","ЗапорожчукаА 1-25","Запорізька 1-80","Затишний 3-6, 8, 10-12А","Кавалерійський 3-11","Канатна/ Сагайдачного Гетьмана 21/41","Клубний 3-24А","Клубний/Тютюнова 24/25","Колодязна 5-117","Комарова 24А, 26-28, 30, 32, 34-34А, 36-36/33, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 96/25-96А, 98-98А, 100, 102, 104, 106-108/9, 110, 112, 114, 116, 118А-120, 122, 124, 126, 130, 132, 134-134А, 141, 147-183","Комкова 4-23, 27-27А, 29-29А, 31, 35-37, 39-41, 45-47, 49/21, 51/20, 53, 59, 61, 63, 69-72-74/34","Корабельний 12","Котляревського 1-2, 3-46, 48-76","Кошовий 1-6","Красіна (Староколодязна) 1-31/51","Кузнецька (Підпільна) 1-79","Кузнецька 28-35","Кузнецька/Ярослава Мудрого 30/72","Леніна 35, 39, 41, 43-45, 47, 49, 51, 60-74","Лугова 1-20","Лікарняний 1-9","Маяковського 5-7","Михайловича(ГетьманаСагайдачного) 24, 32, 34-53","Михайловича(ГетьманаСагайдачного) 26:1-26:2","Михайлівська (Петренка) 78-112А","МозолевськогоБ(Фрунзе) 61, 63, 65-65/48, 70-80/2","Мостова(Доброхотова) 2-4А","Наскрізний1 (Сквозной) 2-22","Нижня(УльяноваД) 49, 51, 53, 55, 57-59А/10, 61, 63, 65-67, 69-206","Новопобутовий 2-10","Новосельський 1-16","Оборонський 5-21","ОлесяГончара(Бєлінського) 16-18, 22-23, 26-27, 30-36, 43-51","Орджонікідзе (Поштова) 1-9, 16-21, 23-34","Орджонікідзе/Декабристів 21/52","Пилипа Орлика(Січня9) 53-57, 59-72","Полякова (Канатна) 12-24","Полякова Георгія (Канатна)/Нахімова 21/41","Попова 5-8А","Преображенська(Декабристів) 50-50/32, 52, 54, 56, 58, 60, 62, 65-81","Примаченка Володимира (Маяковського) 21, 35, 46-54","Причальна 6А, 68-100","Пушкінська 21А-31, 35-47А, 51, 81-160","Піонерська(Купецька) 15, 17, 19, 21, 23, 25, 27, 29, 31-32, 33-35Б, 37-45А, 48, 50, 52, 54-54А, 56, 58, 60-62/38, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93-95, 97-156","Радянська (Ярослава Мудрого) 41-43, 46-51, 57, 59, 64-76","Робоча 17, 25, 29-30, 33, 35","Садова 36А-38, 40-40А, 42, 44, 46/76, 48","Санаторний 1-4","Свободи 3, 5, 7/1","Святомиколаївська (Ломоносова) 17, 19-41, 43-45, 77-145","Сибірський 3-14","Сорокіна(Качельна) 1А-35/116, 51, 53, 64-64А, 74, 80-82","Степовий 3-6","Суворова 57","Театральна(Горького) 43, 56-70","ТолстогоЛ 1-27, 29-43","Тупиковий 3-9","Тютюнова 3-27","УльяноваД(Нижня)/Сорокіна(Качельна) 139/20","Учбовий 36/6, 40, 42, 44, 46-48, 51, 54, 56-89","Ушакова 30/1-32","Фрітаун 1-6, 8, 10, 29-36/45","Чайковського 2, 45, 47, 49-51А, 53-96 (15/100 частини), 98, 100-100А, 102-102А, 104-104А, 106, 108-110А, 112-112А, 114, 116","Чкалова 3-28","Шкільний 3-35","Шкільний/Орджонікідзе (Поштова) 6/10","Шолом Алейхема 23, 25, 27, 29-36А","Яружна(Овражна) 19-23, 25, 27, 29, 31, 36, 38, 40, 42-42А, 44, 46-46А, 48/75, 103-103А, 107-113, 126-144","Єврейська(Войкова) 27-51, 54, 56","Ілька Борщака(Артема) 23, 25, 27-38"]}]},{"id":"3.3","groups":[{"d":"м.Херсон, Центр, Дніпровський","s":["(Гецька) 46","295Херсонської стрілецької дивізії 4-8/9, 24-25","40років Жовтня (Інженера Корсакова) 3-5А","Бахмутська (Пугачова) 7, 9, 11-52, 54-58, 60-62, 64-64Б, 66","Воронцовська(Комунарів) 1А, 5, 6А, 11-20А, 22-24","Гоголя 11-25","Гончарна (Котовського) 4","Горького (Театральна)/Михайловича (Сагайдачног 31/12","Готельний 2-9","Грецька (Леніна) 25-29, 42, 44 (82/100 частини)-52","Жовтневої революції (Рішельєвська) 12-45, 57/15, 59, 61/5-61А","Йосипа Пачоського (Спартаківський) 17-39","Київська 53, 55/25, 57-57А, 61-61А, 63-82","Київська/КуликаІ 69/26-69/26 (58/100 частини)","Колективний 2","Кооперативна 1-21","Котельний 22-30","КуликаІ 12/95-20, 22-26, 30, 32А, 34, 36-56/23","Леніна 2-5, 10-40, 42, 46, 48-50, 52-60","Лісова(Лісна) 6, 10","Мирний 5, 7","Михайловича(ГетьманаСагайдачного) 7-12","Михайлівська (Петренка) 35-76/74","Млинний(Крупської) 1-23","МозолевськогоБ(Фрунзе) 43","Молодіжна 2А-6, 10, 30/56-30А, 32-34, 36, 38, 40-40А, 42, 44, 46, 48, 50, 52, 54-54А, 56, 58/51","Морська 2-2Б, 6-6А, 8","Московська 3-30, 43-49","Небесної сотні 3-7","Небесної сотні(40р.Жовтня) 5-7","Незалежності (Ушакова) 40","ОлесяГончара(Бєлінського) 7-13, 20, 24-25","Пилипа Орлика(Січня9) 21-32, 38, 41","Полякова (Канатна) 4-11","Портова (Краснощьокіної) 1-5А","Потьомкінська(МарксаК) 4-7А, 9-42А","Преображенська(Декабристів) 5-37/30, 41, 43-45","Примаченка Володимира (Маяковського) 17-17А, 19, 21/58-25, 28-44/24","Радянська (Ярослава Мудрого) 6-36, 38","РазінаС 3, 8-14А","РазінаСтепана 1-4, 6, 7А-8, 13-13/38, 46, 48, 50, 52-93","Робоча 9-16, 20-22, 26","Санаторний 8, 9-14","Свободи 4, 6, 8","Свободи 9-9А","Сестер Гозадінових(Любарської) 20","Соборна (Леніна) 2-4, 12-22, 30","Соборна(Леніна) 30","Старомлинна(Гагаріна) 3-8А, 14, 29-30, 34-35, 53А","Старообрядницька(Комсомольська) 3-4, 10-27, 40","Студентська (Московська) 3-5А","Суворова 7/9-25, 28-30, 32, 51/17","Театральна(Горького) 1-40, 44-50","Тираспольська 1А, 4-корп. 2, 60А-60Б","Торгова(Січня21) 18-49, 56-64/16","Українська 3","Університетська (40років Жовтня) 3-7","Успенський (Спартаківський) 17-34","Ушакова 32-40/1","Ушакова 4А, 26/2","ШевченкаТГ 1, 18, 25 Богородицька(Червонофлотська) 16-18, 33-40А, 43А, 54, 95А, 101","Шолом Алейхема 4-5","Ярослава Мудрого 23","Ілька Борщака(Артема) 3-22, 24, 26"]}]}]},{"n":4,"times":["01:00-04:00","10:00-13:00","19:00-22:00"],"subs":[{"id":"4.1","groups":[{"d":"м.Херсон","s":["Баранова-Росіне(Ватутіна)/Північна 3-23","Ватутіна (Баранова-Росіне) 5 (28/100 частини)-16","Говарда Джона (Некрасова) 3-3А, 5, 7, 9, 11, 13-13/5, 15/6, 17, 21, 23, 25, 27/67-27А","Кутузова 33Б-63","Національної Гвардії України(Сенявіна Адмірала) 11Б-26, 44-48/2","Патона 4-5, 7, 17/6","Плеханова (Івана Челюка) 3-14","Сторчеуса Руслана (Кольцова) 14/1, 16/2","Сторчеуса Руслана (Кольцова) 47, Полковника Кедровського(Будьоного) 14-16, 200-річчя Херсона 7:2-8, 12","Сурикова 1-28/65","Сурикова/проїзд Патона 5/31","Шота Руставелі 1/22-8","Щепкіна 3-6/15"]}]},{"id":"4.2","groups":[{"d":"м.Херсон, Сухарка","s":["200-річчя Херсона 1","Агрономічна 1-10, 12, 14/56, 16, 22/27-45","Агрономічна/Олешківська січ(Цюрупинська) 9/54","Агрономічна/Пролетарська(Весела) 1/76-2/78","Баженова 2/24-9","Богуна Івана (Ілліча) 3-14, 16, 18, 20, 22, 24, 26, 28/10, 32, 34-36, 38, 40, 44, 48, 52, 58А-63, 69-71, 73/47, 79, 87-87А, 89","Будівельний 1/112-54","Бурзи 1А-34, 35-36, 37-38, 39-40, 41-43А, 45-45Б, 47-47А, 49, 51-51А, 53-53Б, 55-55В, 57/20-57А, 59А, 61А, 63-63А, 65-92, 120а-120А, 122Б","Вахтангова 3-12/7","Весняний 3-18","Виноградний 3-22/4","Вірьовчин1 1-15","Вірьовчин2 1/124-18","Вірьовчин3 1/28-18","Вірьовчин4 1/132-21","Вірьовчин5 1-41","Вірьовчин6 1/140-42","Вірьовчин7 1-34","Вірьовчин8 1/148-30","Газова 6-12","Героїв Рятувальників (Олександрівська) 76, 78-80, 82, 84, 86, 88, 90-90/13, 92, 94-94А, 96, 98, 100, 102, 104, 106-106А, 108, 110, 112, 114, 148","Героїв Територіальної Оборони (Смольна) 1, 6/15 (67/150 частин), 13-70, 74, 76, 78, 80-87/42, 89, 91, 93, 95/39, 99, 101, 106, 107 А, 110, 112, 114, 116, 118-118/37, 122","Громадянська 2","Докучаєва 6-13/2, 16А","Донецька 2/191-205","Донецька/Штурвальна 127/6","Донцова Дмитра(Тельмана) 2, 7/12-61/36","Забалківська(Комарова) 22, 38, 40, 42-42А, 44-46, 48, 50, 52, 54, 56, 58, 60-60А, 62, 64-64А, 66-94, 97, 99, 101-101А, 103, 105, 109, 111, 113, 115, 117, 121-119, 123, 125, 127-129, 131, 133-133А, 135-139, 143-145","Заміська 1/2-62","Заміська/Весела(Пролетарська) 28/80","Заміська/Олешківська січ(Цюрупинська) 33/71-40/62","Запорізька 82-82Б, 84-185","Західна 2/Робоча112 1","Західна1 1/106-34","Західна2 2-45","Західна3 1-46","Західна4 1/24-40/37","Західна5 1-38","Західна6 2/134-38","Західна7 1-47/57","Західна8 1-34","Капітана Ванденка(ЛюксембургР) 3-46","Качалова 1-33","Качалова 36-47/77","Кольцова/Сенявіна 2/42","Комкова 140-142","Комкова 91, 93, 95-132Б","Комунальна 11, 13, 15, 30, 34-36/75, 40, 42-82","Комунальний 3-18/71","Котляревського 47, 98/43-113","Крилова 1/6-15/5","Куйбишева(Вільхова) 72-74, 78-82","Кутузова 31-33","Ломоносова/Сорокіна(Качельна) 73/48-76/43","Макарова Адмірала 3-197","Мала Садова 7","Махарадзе (С Параджанова) 11/19-64","МорозоваП(Антона Головатого) 1-6","Москвіна 1/15-42, 43-45","Москвіна 42А, 46/6-53/65","Мостова(Доброхотова) 5-84","Мостовий 4-8","Нафтовиків 46-138","Олешківська січ(Цюрупинська) 36, 38, 40-115","Олешківська1(Цюрупинська1) 3-26","Олешківська2(Цюрупинська2) 3-48","Олешківська3(Цюрупинська3) 4-54","Олешківська4(Цюрупинська4) 4-ГАРАЖ№490","Олешківський(Цюрупинський) 1/108-56","Островського 1, 2Б-17Г, 17Е-21, 23-61","Островського 1/9-59, 60-110/8","Партизанська 1-3, 5-5А, 7, 11-45А","Перова 1/49-7","Полковника Кедровського(Будьоного) 2А-6, 10","Полтавська 10-104/21","Приозерна 1-17","Пролетарська(Весела) 39, 41-41А, 43-43А, 45, 47-49, 51-147","Пушкінська 49-50, 52-80","Пушкінська/Фрітаун 48/46","Піонерська(Купецька) 47, 49, 51-51А, 53-53А, 55, 57, 59, 64-70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90-90А, 92-92Г, 96, 98","Робоча 92, 94, 96, 98, 102, 108, 114, 120, 126-142/А, 144-144А, 146, 148, 150","Рєпіна 3-4, 6/1-22","Садова 25, 27, 29, 31, 33, 39-39Б, 41, 43, 45, 47, 50-100/84","Садова/Смольна 66/72","Садова/Фрітаун 54/68А","Святомиколаївська (Ломоносова) 42, 46-76","Сенявіна Адмірала 30/2-40","Силікатне селище 1-9","Смольна/Єврейська 58а/69","Сорокіна(Качельна) 35/116-50/74, 52, 54-61, 65-73, 75-78","Стадіонна 2-14А","Сторчеуса Руслана (Кольцова) 3-13, 15, 17-24, 48","Стрітенська(ЛюксембургР) 35, 36-41, 43-45, 47-160","Студентський 1-22","СтусаВ(Енгельса) 35, 39, 41-170","СтусаВ(Енгельса)/Запорізька 77/98","СтусаВ(Енгельса)/Полтавська 124/37","СтусаВ(Енгельса)/Смольна 37/85","Сумська 1-66","Сухарна 1А-3/34, 10-126","УкраїнкиЛ 1/37-19","Української Армії(Червоноармійська) 1-109А","Фестивальна 2/10-39","Фонтанна 3-8, 76, 80","ФранкаІ 1-9А, 11, 13, 20-51","ФранкаІ/Олешківська 18/49","Фрітаун 6-7/114, 9, 11-22, 24-28, 30, 37-65/56, 68-68А, 119","Фінансистів 4А-8А, 14, 16, 20/138","Харіса Ширінського (Качалова) 35/23","Чайковського 166, 236-238","Штурвальна 3-17/1, 21/2","Шумського 1/2-37, 39-39А","Шумського 38А, 40-46","Якірний 1/17-27/10","Янки Купали 1-38","Яружна /Смольна 73/53, Баку 15А-16Б","Яружна(Овражна) 3-11","Яружна(Овражна) 37-37А, 39, 41-41А, 43, 45, 47-102А, 104, 120А","Яружна/Котляревського 48/75","Яружний(Овражний) 1, 3, 5-6, 14-14А","Єврейська(Войкова) 53, 55, 58-130"]},{"d":"с.Зимівник","s":["4-та Теплична 11","Аграрний 1-7","Геологів 1-17А","Геологів 2Ж/1-15","Геологів 6","Грушевського 1-33","Дружби 1-60","Дружби 21-52","Колодязний 1-15А","Колодязний 2-13","Лугова 49, 53-88","Молодіжна 1-32","Молодіжна 1-38","Набережна 7","Незалежності 1-36","Олімпійська 1-22","Персикова 54-66А","Південна 1-24","Південна 1А-25","Північна 1А-42","Селянська 1А-35","Селянська 2-37","Славянська 1-72","Славянський 2/19-10","Слов’янська 7-54","Слов’янський 14","Степова 5, 37, 51, 54-55, 57-77","Теплична 1-76","Теплична1 2 З-72","Теплична1 2-20","Теплична2 1-45","Теплична2 3-35","Теплична3 1-28","Теплична3 2-22","Теплична4 1-33","Теплична4 4а-38","Урожайна 1-42А","Урожайна 10-34","Центральна 43-72"]}]},{"id":"4.3","groups":[{"d":"Херсон Шуменський район","s":["Богуна Івана (Ілліча) 74, 80-86, 88","Бурзи 104А-120, 120Б","Бурзи 34А, 36А, 38-38А, 40А, 44А, 46/19, 48, 50, 52, 54, 56-56А, 58, 60, 62, 64-64/102","Вірьовчин4 21А-37","Гордієнка Костя (Лавреньова) 18","Гордієнка Костя (Лавреньова) 5-7","Гордієнка Костя (Лавреньова) 9-17","Докучаєва 14","Докучаєва 15-16, 17-18","Костя Гордієнка(Лавреньова) 22-29А","Костя Гордієнка(Лавреньова) 3, 11-17","КулішаМ 15-15Б","КулішаМ 1А-13","Лавреньова 16, 20-22, 24-29А","Лавреньова 18, 23А","Лавреньова 2, 5, 7","Лавреньова 3-3А, 5А, 7А, 9-11, 13-15, 17","Людвіка Заменгофа(БлагоєваД) 1-1:2","Людвіка Заменгофа(БлагоєваД) 1А","Людвіка Заменгофа(БлагоєваД) 4-4Б, Гордієнка Костя (Лавреньова) 20-29А","Людвіка Заменгофа(БлагоєваД) 4Г-4Є","Людвіка Заменгофа(БлагоєваД) 6","Островського 17Д","Островського 2-2А, 19А, 21-22, 31Б","Полтавська 110","Святих Кирила та Мефодія(ДимитроваГ) 10, 14-14Б, 18Г, 25А, Богуна Івана (Ілліча) 103","Святих Кирила та Мефодія(ДимитроваГ) 8, 18А-18Б, 18Д-23, 25А","Святих Кирила та Мефодія(ДимитроваГ) 9, 11-11А, 15-17, 25","СвятихКирила та Меф 19","Старий УкрНДІЗЗ 5-22","Сєрова 2-9, 10В-49/108","Сєрова/Штурвальна 29/26","Танкерний 2А-20","УкрНДІЗЗ 2-26, Богуна Івана (Ілліча) 72, 78, 91-93","Фонтанна 19:1-19:3","Фонтанна 21:1-21:3, 23:1-23:3, 27, 128-152, ВазоваІ 3-8","Фонтанна 30, 38, 78-122, ВазоваІ 1","Фінансистів 2, 9-12, 15-15А, 17-19, 27/15Б-55","Штурвальна 20, 22-25"]}]}]},{"n":5,"times":["04:00-07:00","13:00-16:00","22:00-01:00"],"subs":[{"id":"5.1","groups":[{"d":"Херсон Центр, Житлоселище, Воєнка","s":["Арктичний1 1-25/4","Арктичний2 2/10-12, 28А","Вербовий 4-14","Високий 1-24А","Героїв Територіальної Оборони (Смольна) 71А-73, 75, 77, 79, 88, 90, 92, 94, 98, 100, 102","Гоголя 35А-35Б,37","Громадянська 1А, 2А-68","Гірського 18-67","Дніпропетровська (Героїв Крут) 80, 82, 84, 101/8, 103, 105, 107, 109-111, 113, 115-115/21, 119, 121","Жовтневої революції (Рішельєвська) 52-56, 58, 60, 64-89А","Запорізька 81, 83/1","Запорізький1 3-9/11","Запорізький2 3-10А","Засипна балка 1-3А","Йосипа Пачоського (Спартаківський) 48-75А, 76А-78/29, 81, 83-83Б, 85, 87, 89","Кам’яний 3-11","Капітана Ванденка(ЛюксембургР) 48-48А","Ковальова Влада (Смоленський) 61А","Комунальна 1-10/11, 12, 14-14А, 17-29, 31-33, 39, 41","Кошовий3 1-8","Кошовий4 3А-16","Куйбишева(Вільхова) 1-70, 76","Кінгійський 3-8","Мирний 4, 6","МозолевськогоБ(Фрунзе) 3-59, 62, 64, 66-68","Наскрізний2 (Сквозной) 1-9","Нижня(УльяноваД) 19, 21, 23, 25-48А, 50, 52, 54, 56, 60, 62, 64, 68/12","Офіцерська(Шмідта) 97, 99-124","Очеретовий 2-13","Перекопська 146","Полтавська 1-5","Полтавська/Громадянська 2/32","Полтавський 3-16","Потьомкінська(МарксаК) 42А-55, 59, 61","Прибережний 3-14","Примаченка Володимира (Маяковського) 3-16/47, 18, 26-26/42","Причальна 64-66, 102-186","Прямий 1-59","Робоча 32-34, 37-52, 56, 58-58А","Свердлова (Форштадтська) 30-64А","Сиваська 1А-20","Склотарний 2, 4-4А, 8-10, 11-13","Слобідський 1-14","Степова (Фрітаун) 71","Стрітенська(ЛюксембургР) 25, 29А-31, 35/79А","Стрітенська(ЛюксембургР) 3А-11В","СуботиМ 1-25/96","Сухарна 4-9","Січових стрільців(Калініна) 16А, 19-27","Тимірязєва 1-42, 44-54, 64","Торгова(Січня21) 65-83/42","Тракторна 1-18","Тягинська (Д.Бєдного)/Січових стрільців(Калініна) 143/20","Тягинська(Бєдного)/Чорноморська 186/13","Тягинська(БєдногоД) 133, 135, 137-137А, 139, 141, 145, 147, 149, 162-184","Успенський (Спартаківський) 48","Учбовий 1-36, 37-39, 41, 43, 45/48, 49, 53, 55","Учбовий/Тракторна 29/10","Ушакова 51","Фрітаун 64, 67, 69-73, 75-77, 79, 81-83, 85, 87, 89, 91, 93-99, 101-115","Філатова 2-9","Філатова 26, 28, Арктична 2, 6/12, 8, 10-20","Філатова 32А, 34-37, 3-й Кошовий 3-10","Хірурга Вороного(ЦеткінК) 20-20/2, 22, 24, 26/15-27А, 31-35/6, Уварова 4, 6-8","Чайковського 97, 99-99/10, 101, 103, 105, 107, 111, 113, 115, 117-164, 167-234","Чайковського/Куйбишева (Вільхова) 118/12","Шмідта(Офіцерська)/СуботиМ 107/21? Героїв Рятувальників (Олександрівська) 25/13-33, 35-35А, 39, 41, 43, 47-49, 51","Яружна(Овражна) 103Б, 114-116","Ілька Борщака(Артема) 2"]}]},{"id":"5.2","groups":[{"d":"Херсон Таврійський","s":["200-річчя Херсона 22, 25-25А","Антипенка 3-27/52","Антипенка/Бучми 1/51","Блюхера/Бучми 1/57","Бучми 15-16, 29/2-31, 43-55","Вишнева(Блюхера) 1/57-49, 51-53","Вишнева(Блюхера) 48, 50, 52, 54-58, 113-201","Вишнева(Блюхера)/Макаренка 29/57","Вишневий 1-10, 12-16","Гастелло 3-28","Генерала Алмазова(Безродного) 33:1-33:2, 35:1-35:2, 37:1-37:2, 39:1-39:2, 41-корп. 2, 43-корп. 1, 96/79-140","Герцена 4-36А","Говарда Джона (Некрасова) 28","Говарда Джона (Некрасова) 4, 6, 8, 10, 12, 14/7, 16/8, 18-20, 22, 24, 26-26А","Дар’ївська 1-17","Жуковського 33","Королюка 1/39-27/40","Космічна 69-81, 83/119","Космічна/Вишнева (Блюхера) 72/179","Кутузова 73/30-99","ЛевицькогоТ 84/85, 86, 88, 90, 92, 94-141","Литвинова 1/45-27/46","Лук'яненка Левка (Нестерова) 40, 53/133, 65/125, 67, 69","Миколи Гринька(Бегми) 83/95","Національної Гвардії України(Сенявіна Адмірала) 86/2-124","Павлова Академіка 3-24","Ракетна 70-82, 88 1-11/12, 200-річчя Херсона 15-23","Русової Софії (Макаренка) 44-46/27, 48/28-49, 54/28, 56","Станіславського 9","Успенського 2/8-23/73А","Шевченко, Антипенка 105-105/35, 107, 109-110, 111-144, 146, 153-153А, 155-155А, 157-192"]}]},{"id":"5.3","groups":[{"d":"м.Херсон, 2 та 4 Таврійський","s":["200-річчя Херсона 36:2-36:3, 38:2-38:8, 40-40Б, 44-48:2","49Гвардійської Херсонської дивізії 2:1-2,корп.4, 4:1-4:2, 6, 16:1-18:6, 49, 49:2, 51, 53-67","Жуковського 87-89","Каштанова (Карбишева) 34-36","Національної Гвардії України (Сенявіна) 166:2-166:6","Національної Гвардії України(Сенявіна Адмірала) 152:1-154, 154Б-166:7","Покришева 2-14А, 45:2","Північна14 49-65, 67-72, 74, 76, 78, 84А"]}]}]},{"n":6,"times":["07:00-10:00","16:00-19:00"],"subs":[{"id":"6.1","groups":[{"d":"Херсон Житлоселеще","s":["Агрономічна/Олешківська1(Цюрупинська1) 20/28","Арктичний2 18","Героїв Територіальної Оборони (Смольна) 107-161А","Героїв Територіальної Оборони (Смольна) 130-134","Героїв Територіальної Оборони (Смольна) 97, 103-105, 107, 109, 120, 124, 126, 128-128/41","Комкова 75, 83-87:1, 90, 92","Комкова 87:2, 89:1-89:2, 94:1-94:4","Комкова 87А, 94","Котляревського 78-94","Олешківська січ(Цюрупинська) 25-35, 37, 39","Олешківська1(Цюрупинська1) 31-53","Пролетарська(Весела) 10-50/97","Робоча 76А, 78А, 80-80А, 117А","Садова 5-9Б, 11Б-11В, 13Б-17","Стрітенська(ЛюксембургР) 21, 26, Весела / Фрітаун 23/139","Стрітенська(ЛюксембургР) 28/74, 42, 46","СтусаВ(Енгельса) 15-40","Тимірязєва 43, 56-62","ФранкаІ 10, 12, 14-19/52","Фрітаун 23, 74/28:2, 78:1-78:2, 80:1-80:2, 121-149, 163/63","Фрітаун 84, 86-86А Стрітенська(ЛюксембургР) 1А, Арктична 3, 7, 9","Фрітаун 86-92, 100, 151-155, Агрономічна 11, 13, 15/24, 17/29-21"]}]},{"id":"6.2","groups":[{"d":"м.Херсон, Дніпровський","s":["40років Жовтня (Інженера Корсакова) 51","50-річчя СРСР(ДубиндиП.Х.) 1 Б-1Б","Авіаторів(Чкалова) Військове містечко 4-57","Авіаційний 9-9А, 17","Бахмутська (Пугачова) 87-116","Бериславське 12-24В","Бериславський 3-50А","Білозерський 3-38/70","ВиговськогоІ./Новозаводська 40/26","Видригана 14-14А, 14В-14Г, 21-38А, 41-46","Видригана/Шевченка 37/115","Військове містечко 5-57","Військове містечко23 22-57","Військове містечко6 1-6","Говорова 2-83","Джанкойський 13, 16","Дніпрогеський 1/108-20","Донський 1-46","Житомирський 3-36","Житомирський/Калініна (Січових стрільців) 28/88","Залаегерсег 8-31А","Залізнична 10/28","Залізнична(Залізничників) 1-11, 12-18, 20-22, 27/12-40","Залізняка Партизана(Теплоенергетиків) 2-72","Каховська 1-61","Каховський 2В-18","Квітковий(Чапаєвський) 3-9","Колективний 3-11","Консервний 2-50","Кримська 18, 34А-38, 40, 41/95-123, 137-149А","Кримська/Чорноморська 125/67","Кримський завулок 1-10","КуликаІ 62, 64, 66-76, 80, 114-114Є, 116-116Д, 118, 122-128В, 131А, 132, 135-149/29","Ладичука 75, 86, 88/34, 90, 92, 94-96, 98, 102/2","ЛазоС (Родини Вадонів) 3-10","Ливарна 36, 52, 56-56/61, 60, 64, 66-66/49, 68/44, 70-70А, 72-121","Матроська 1-1А, 3-4, 6, 7А","Матроська/Ливарна 0","Миру 3-3Б, 5-7А, 15, 17, 19-45","Молодіжна 53, 55, 57, 59, 63, 65, 67, 69, 71/73, 73-75, 77-79, 81, 83-120/27","Молодіжний 2А-43","Молодіжний/Видригана 45/33","Небесної сотні(40р.Жовтня) 78/76","Новий 14, 16-30","Новозаводська 1-54","Нікопольський 3-22","Оксани Петрусенко(ЛібкнехтаК) 3-28/82","Павла Дубинди 1б-1 Б","Панфілова 1-16","Парковий1 2-24","Партизанська 4, 6, 8-10","Партизанський 1-14/103","Пархоменка 3-18","Перекопська 151-153А, 155-155А, 157-161, 164-164Г, 176-199","Польовий 7-28","Полярників 3-57","Поповича 1-19Г","Поповича/Університетська б/н","Придніпровська1 1-38","Придніпровська2 1-36","Придніпровська3 1-62","Придніпровський 2-28А","Придніпровський1 5-19","Придніпровський2 10","Придніпровський3 5-66","Призаводська 34","Призаводський 1-59","Промислова 3-51","Промислова1 3-48","Промислова1/Полярників 38/1","Промислова2 3-32","Промисловий 1-24","Пугачова/Суботи 99/95","Селищна(Поселковая) 2-46","Склотарна 36","Склотарна2 2А-63","Склотарний 3, 5-8, 10А","Старостіна(Церковна) 65, 69, 71/41, 104-110","СуботиМ 65, 67, 72-117","Січових стрільців(Калініна) 37-85, 87-91, 94-109А","Танкістів 1-51","Текстильників 3-18","Українська 105","Уманський 1-А-35/75","Університетська (40років Жовтня) 55/69, 66, 68, 72-111Д, 115, 117, 119, 121, 123, 125, 127-130, 132Б-133/59, 138-140А, 142-157, 173-201","Університетська 110","Університетська(40роківЖовтня) 70-110, 120, 123А, 128-157, 173-185","ХмельницькогоБ 65, 67, 68/58-74","Чапаєва (Гетьмана Дорошенка) 1-76","Чорноморська 8-10, 12, 16, 18, 20-35, 37-37А, 41, 43, 47, 49-49А, 51, 53, 55, 57, 59, 61, 63, 69-101, 151","Чорноморська/пров.Житомирський 81/36","Чорноморська2 3-20","Чорноморський 2, 13, 16","Шевченка/Видригана З.П. Генерала 117/50","Шевченка/Калініна (Січових стрільців) 136/96-139/101","Шевченка/пров.І.Гуревича(Баумана) 107/1","ШевченкаТГ 80, 82-151","ШовкуненкаО 82-82Б, 84-84А, 86","Щорса(ВиговськогоІ) 1/29-56","Інгульський 1А-19","Інгульський/пров.Колективний 10/1","Ісаака Гуревича(Баумана) 3-9"]}]},{"id":"6.3","groups":[{"d":"Херсон Центр, Житлоселище","s":["295Херсонської стрілецької дивізії 15-24, 40років Жовтня (Інженера Корсакова) 25А-39, 45","40років Жовтня (Інженера Корсакова) 3-5А","Авіаційний 3-8, 10-16Б, 18-22","Бавовняний 2-16","БєдногоД (Тягинська)/Матроська 136/20","Волгоградська 1А-49","Волгоградська/пр. Нафтовий 42/1","Воронцовська(Комунарів) 21","Героїв Рятувальників (Олександрівська) 2-2В, 4-4А, 6, 8-8А, 10, 12, 14, 16-16Б, 18, 20, 22","Героїв Рятувальників (Олександрівська) 3-23","Гмирьова 3-5, 20-29","Гмирьова 35-37","Гончарна (Котовського) 4","Гончарна (Котовського) 4-131","Городній 3","Грушевського Михайла (Потьомкінська) 104В","Грушевського Михайла (Потьомкінська) 97-103, 117:1","Дніпропетровська (Героїв Крут) 24-42, 59-83, 82-122-307","Дніпропетровська (Героїв Кут)/Тарана 69/8","Забалківська(Комарова) 1-3, 7-11, 13, 15, 17, 19-21, 23, 25","Забалківська(Комарова) 6/29-6А, 12, 14, 16, 18, 29-29А, 31-43","Залізнична 18-24","Залізнична 7, 15","Залізнична(Залізничників) 4-15","Йосипа Пачоського (Спартаківський) 87","Київська 3, 23, 27-51, 54-56, 58-60, 62-62А","Київська/Кримська 33/21-35/19","Козацький 19-27","Козацький 3-7 (34/100), 9, 11","Комбайновий 3А","Комбайновий 9-14","Комкова 24-26, 28, 30, 32-34-36, 38/15, 42-44/13, 48-48А, 50, 52/19, 56-58, 60, 62, 64-68/17, 78-80А","Комкова/Комарова 28-30/18","Короткий 5-12","Кременчуцька 1-21А, 45, 78, 80, 87-97","Кременчуцька/Героїв Крут 20/40","Кримська 3-17А, 18А-31, 39, 41","КуликаІ 21-21А, 29, 31:1-корп. 7","Лабазний 4-13","Ладичука 65, 67-74-80","Ливарна 32/7, 44","Лугова 22-61","Лугова/Піонерська(Купецька) 26/16-39/5А","МакулінаІ 2-28А","Мала Садова 7","Мала Садова(Владимирова) 2-18А","Матроська 1, 2, 5-5А, 6А-7, 8-45А, 47, 49, 51-53","Матроська2 3-11","Миколаївське 8-30","Михайловича(ГетьманаСагайдачного) 18-19, 27-31, 33","Молодогвардійська 1-30","Молодіжна 1А","Молодіжна 7-9А, 17-31, 35-47, 51, 60-82","Московська 3-30","Московська 35-42, 49-52А, 54, 56, 58, 60, 62","Нафтовий 3-11","Небесної сотні 17-21","Небесної сотні 3","Небесної сотні(40р.Жовтня) 11-21","Незалежності (Ушакова) 40-64","Нижня(УльяноваД) 2-24","Олексіївська(Воровського) 2-18","ОлесяГончара(Бєлінського) 26-30, 41-43","Орджонікідзе (Поштова) 15, 22","Офіцерська(Шмідта) 16, 25, 60-96, 98-98А/33, 125-208","Офіцерська/Січових стрільців 183/13","Перекопська 85-144А, 148-150/1, 154, 156","Перекопська/Матроська 110/28","Перекопська/Сакко і Ванцетті 87/50","Перекопська/Хмельницького Б. 136/46","Пилипа Орлика(Січня9) 14, 33-39, 43-52, 56, 58, 60","Потьомкінська(МарксаК) 100, 104-114","Потьомкінська(МарксаК) 97, 99, 101-103, 114-117:1, 125-151/16","Преображенська(Декабристів) 19, 38, 42, 46-46А, 51-корп. 23, 55, 57, 59-59/11, 61, 63","Проїзний 1-10","Пушкінська 2-17, 30, 32-34","Північний 5-7","Піонерська(Купецька) 3-14, 16, 18-18А/41, 20, 22-22Б, 24-24Б, 26, 28, 30, 32-32А, 36","Радянська (Ярослава Мудрого) 37, 41, 43/17, 54, 58А, 60-60А","Разіна Степана/Кримська 34/2","РазінаС 5","РазінаСтепана 1-1А, 5, 7, 9-13, 14-45, 47, 49, 51","Робоча 53-55, 57, 59-76, 77-99/2-101, 103-105, 109-113Е, 117, 119, 121","Садова 11/2-11А, 13-13А, 18/29-24, 26, 28-28А, 30, 32-32А","СадовськогоМ(Сакко і Ванцетті) 1-66","Святомиколаївська (Ломоносова) 8-16/40, 18-18/40","Сиваська 21-34","Слободка1 2-30","Слободка2 1-180","Солдатський 1 А-25","Солдатський/Войкова (Єврейська) 5-30/5","Старомлинна(Гагаріна) 14-28, 31-33, 36-39, 41, 43-43А, 45, 47, 49, 51-51/1, 53, 55-55а, 57, 59-61, 123-129А","Старомлинна(Гагаріна) 3-10, 30, 35","Старообрядницька(Комсомольська) 30-38","Старостіна(Церковна) 37-51, 53-64, 66-68, 70, 72/47-102","Старостіна(Церковна)/Волгоградська 88/38","Стрілецький 4, 4А-13","Стрітенська(ЛюксембургР) 15-19А","Студентська (Московська) 3-5А","Суворова 31-51, 53","Східний 2/10-8","Січових стрільців(Калініна) 4-16, 17","Тарана (Медова) 1-27, 29","Театральна(Горького) 36","Тираспольська 1, 5-корп. 2","Тираспольська 1А-2Б, 6, 8-56а","Тираспольська/Українська 27/40","Тиха 4-80","ТолстогоЛ 28-28-А","Торгова(Січня21) 50","Тягинська(БєдногоД) 71, 73/35, 75, 77, 81, 83-85, 87-87/43, 89-89/2, 91, 93, 95, 97-132, 134, 136, 138-138А, 140, 142-144, 146, 148/22, 150-160А","Уварова 4А","Українська 5А-94А, 96, 98, 100-100Б, 102, 104, 106-106А, 108-108А, 110, 112, 114, 116, 116А-138, 140 А","Українська/Кременчуцька 104/82","Українська/Ладичука 130/82","Університетська (40років Жовтня) 11, 13, 15, 17-17/2, 19, 21","Університетська (40років Жовтня) 3","Університетська(40роківЖовтня) 13","Ушакова 32-50, 56-68, 70, 79-87","Філатова 10А-13/25","Філатова 2, 16/22, 18-20/27, 48, Героїв Рятувальників (Олександрівська) 34, 38-38А, 40-40А, 42, 44-46","ХмельницькогоБ 1-64А, 66, 68-68/58","Цегельний 1А-11А","Черкаський 11А","Чорноморська 3-5, 11, 15А, 17, 19","Чорноморський 1, 3-15, 17-34","ШевченкаТГ 2-12, 18А-24А, 26-41В, 43-52, 53-53А, 55, 57, 59-59/107","Шолом Алейхема 9-22, 24, 26, 28, 295Херсонської стрілецької дивізії 3-8/9","Яружна(Овражна) 13-17, 24, 26, 28, 30, 32-34","Єврейська(Войкова) 3-26"]}]}]}],"meta":{"updated_short":"18.12.2026 23:36","updated_label":"18 грудня 2026, 23:36"}}</script>
+<script>
+/* ==========================================================================
+   Графік відключень світла — Херсонський енерговузол
+   Логіка сторінки: живий час, статуси черг, пошук адрес, режим перегляду.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var DATA = JSON.parse(document.getElementById('schedule-data').textContent);
+
+  // ------------------------------------------------------------------ хелпери
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function toMin(str) { var p = str.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  function fmt(min) {
+    var m = Math.round(min) % 1440;
+    if (m < 0) m += 1440;
+    return pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  }
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+  function normKeep(s) { return String(s).toLowerCase().replace(/[’ʼ`´]/g, "'"); }
+  function norm(s) { return normKeep(String(s).replace(/\s+/g, ' ').trim()); }
+  function plural(n, one, few, many) {
+    var a = Math.abs(n) % 10, b = Math.abs(n) % 100;
+    if (a === 1 && b !== 11) return one;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+    return many;
+  }
+  function addrWord(n) { return plural(n, 'адреса', 'адреси', 'адрес'); }
+  function hitWord(n) { return plural(n, 'збіг', 'збіги', 'збігів'); }
+  function fmtCd(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+  function relText(mins) {
+    mins = Math.max(0, Math.round(mins));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h && m) return h + ' год ' + m + ' хв';
+    if (h) return h + ' год';
+    return m + ' хв';
+  }
+
+  // ------------------------------------------------------------------ модель
+  var queues = DATA.queues.map(function (raw) {
+    var q = { n: raw.n, times: raw.times.slice(), subs: raw.subs, total: 0, ranges: [], segs: [] };
+    q.ranges = raw.times.map(function (t) {
+      var p = t.split('-'), a = toMin(p[0]), b0 = toMin(p[1]);
+      var b = b0 <= a ? b0 + 1440 : b0;
+      return { a: a, b: b, start: a % 1440, end: b % 1440, label: t.replace('-', '–'), txt: t };
+    });
+    q.ranges.forEach(function (r) {
+      if (r.b > 1440) q.segs.push([r.a, 1440], [0, r.b - 1440]);
+      else q.segs.push([r.a, r.b]);
+    });
+    q.subs.forEach(function (s) {
+      s.count = s.groups.reduce(function (n, g) { return n + g.s.length; }, 0);
+    });
+    q.total = q.subs.reduce(function (n, s) { return n + s.count; }, 0);
+    return q;
+  });
+  var byN = new Map(queues.map(function (q) { return [q.n, q]; }));
+  var subsById = new Map();
+  queues.forEach(function (q) { q.subs.forEach(function (s) { subsById.set(s.id, { q: q, sub: s }); }); });
+  var TOTAL = queues.reduce(function (n, q) { return n + q.total; }, 0);
+  var SUB_COUNT = queues.reduce(function (n, q) { return n + q.subs.length; }, 0);
+
+  // ------------------------------------------------------------------ Telegram: планові відключення
+  var TG = {};
+  try { TG = JSON.parse(document.getElementById('telegram-data').textContent || '{}') || {}; } catch (e) { TG = {}; }
+  var TG_FALLBACK_CHANNELS = [
+    { username: 'yaroslavshanko', title: 'Шанько Ярослав - Офіційна сторінка', url: 'https://t.me/yaroslavshanko' },
+    { username: 'kherson_resident_news', title: 'Херсонець 🇺🇦', url: 'https://t.me/kherson_resident_news' }
+  ];
+  // підтримуємо і старий формат з одним каналом (TG.channel), і новий (TG.channels)
+  var tgChannels = (Array.isArray(TG.channels) && TG.channels.length ? TG.channels : (TG.channel ? [TG.channel] : TG_FALLBACK_CHANNELS)).map(function (c) {
+    var u = c.username || 'yaroslavshanko';
+    return { username: u, title: c.title || u, url: c.url || ('https://t.me/' + u) };
+  });
+  var tgByUser = {};
+  tgChannels.forEach(function (c) { tgByUser[c.username] = c; });
+  var tgDefaultUser = tgChannels[0].username;
+  function tgCleanTitle(title) { return String(title || '').replace(' - ', ' — '); }
+  function tgShortTitle(c) { return tgCleanTitle(c && c.title).split(' — ')[0] || (c && c.username) || 'Telegram'; }
+  function tgOf(m) {
+    return tgByUser[m.channel] || { username: m.channel || tgDefaultUser, title: m.channel || tgDefaultUser, url: 'https://t.me/' + (m.channel || tgDefaultUser) };
+  }
+  var tgMessages = (Array.isArray(TG.messages) ? TG.messages : []).map(function (m) {
+    var a = toMin(m.start || '00:00'), b = toMin(m.end || '00:00');
+    if (b <= a) b += 1440;
+    return {
+      channel: m.channel || tgDefaultUser, id: m.id, url: m.url || '', date: m.date || '', start: m.start || '', end: m.end || '', a: a, b: b,
+      queues: (m.queues || []).map(function (q) { return { n: Number(q.n), subs: Array.isArray(q.subs) ? q.subs.slice() : [] }; }),
+      pubLabel: m.published_label || '', pubHhmm: m.published_hhmm || '', pubDate: m.published_date || ''
+    };
+  }).filter(function (m) { return m.date && m.start && m.end && m.queues.length; });
+
+  function isoParts(iso) { var p = String(iso).split('-'); return { y: Number(p[0]), m: Number(p[1]), d: Number(p[2]) }; }
+  function kyivToday(d) {
+    d = d || now;
+    try {
+      var parts = {};
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(d).forEach(function (x) { parts[x.type] = x.value; });
+      if (parts.year && parts.month && parts.day) return parts.year + '-' + parts.month + '-' + parts.day;
+    } catch (e) {}
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function dateLabelShort(iso) { var p = isoParts(iso); return p.d + ' ' + MONTHS[p.m - 1]; }
+  function dayTitle(iso) {
+    var p = isoParts(iso), wd = new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
+    return DAYS[wd] + ', ' + p.d + ' ' + MONTHS[p.m - 1];
+  }
+  function cmpMsg(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.a - b.a) || (a.id - b.id); }
+  function subsLabel(subs) {
+    if (!subs || !subs.length) return 'усі підчерги';
+    var by = {};
+    subs.forEach(function (s) {
+      var p = String(s).split('.'), k = p[0] || '?', v = parseInt(p[1], 10) || 0;
+      (by[k] = by[k] || []).push(v);
+    });
+    var out = [];
+    Object.keys(by).forEach(function (k) {
+      var nums = by[k].slice().sort(function (a, b) { return a - b; }), i = 0;
+      while (i < nums.length) {
+        var j = i;
+        while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+        if (j - i + 1 >= 3) out.push(k + '.' + nums[i] + '–' + k + '.' + nums[j]);
+        else for (var z = i; z <= j; z++) out.push(k + '.' + nums[z]);
+        i = j + 1;
+      }
+    });
+    return out.join(', ');
+  }
+  function queueNames(nums) { return (nums.length === 1 ? 'черга ' : 'черги ') + nums.join(', '); }
+  function planTime(m) { return m.start + '–' + m.end; }
+  function planStatus(m, today, t) {
+    if (m.date > today) return 'future';
+    if (m.date < today) return 'past';
+    if (t >= m.b) return 'past';
+    if (t >= m.a) return 'now';
+    return 'next';
+  }
+  function msgApplies(m, qn, sub) {
+    for (var i = 0; i < m.queues.length; i++) {
+      var q = m.queues[i];
+      if (q.n !== qn) continue;
+      if (!sub) return true;
+      if (!q.subs.length || q.subs.indexOf(sub) !== -1) return true;
+    }
+    return false;
+  }
+  function isMineMsg(m) { return msgApplies(m, state.queue, state.sub); }
+  function barSpans(m, cls, close) {
+    var segs = m.b > 1440 ? [[m.a, 1440], [0, m.b - 1440]] : [[m.a, m.b]];
+    return segs.map(function (sg) {
+      return '<span class="' + cls + '" style="left:' + (sg[0] / 14.4).toFixed(3) + '%;width:' + ((sg[1] - sg[0]) / 14.4).toFixed(3) + '%"></span>';
+    }).join('');
+  }
+  function planBarsForQueue(qn, today) {
+    var out = '', seen = {};
+    tgMessages.forEach(function (m) {
+      if (m.date !== today) return;
+      m.queues.forEach(function (q) {
+        if (q.n !== qn) return;
+        var sig = m.start + '|' + m.end + '|' + (q.subs.length ? q.subs.slice().sort().join(',') : 'all');
+        if (seen[sig]) return;
+        seen[sig] = true;
+        out += barSpans(m, 'planbar');
+      });
+    });
+    return out;
+  }
+  function plansForSelectedToday(today) {
+    var list = tgMessages.filter(function (m) { return m.date === today && isMineMsg(m); }).sort(cmpMsg);
+    // якщо обидва канали опублікували те саме вікно для тієї самої черги/підчерг — у картці «Моя черга»
+    // показуємо його один раз (першим іде повідомлення офіційного каналу)
+    var seen = {}, out = [];
+    list.forEach(function (m) {
+      var subs = [];
+      m.queues.forEach(function (q) { if (q.n === state.queue) subs = subs.concat(q.subs); });
+      var sig = m.start + '|' + m.end + '|' + (subs.length ? subs.slice().sort().join(',') : 'all');
+      if (seen[sig]) return;
+      seen[sig] = true;
+      out.push(m);
+    });
+    return out;
+  }
+
+  /**
+   * Стан черги на хвилині t (0..1440, можна дробову).
+   * Повертає { off, start, end, rem, text }, де rem — хвилин до наступної зміни стану.
+   */
+  function statusAt(q, t) {
+    t = ((t % 1440) + 1440) % 1440;
+    var i, r, inToday, inTail, used;
+    for (i = 0; i < q.ranges.length; i++) {
+      r = q.ranges[i];
+      inToday = t >= r.a && t < r.b;
+      inTail = t + 1440 >= r.a && t + 1440 < r.b;
+      if (inToday || inTail) {
+        used = inToday ? t : t + 1440;
+        return { off: true, start: r.start, end: r.end, rem: r.b - used, text: 'без світла до ' + fmt(r.end) };
+      }
+    }
+    var best = null;
+    for (i = 0; i < q.ranges.length; i++) {
+      r = q.ranges[i];
+      var d = (r.a - t + 1440) % 1440;
+      if (!best || d < best.rem) best = { off: false, start: r.start, end: null, rem: d, text: 'вимкнуть о ' + fmt(r.start) };
+    }
+    return best;
+  }
+
+  /** Скільки секунд до наступної зміни стану (для живого відліку). */
+  function secondsToSwitch(q, secOfDay) {
+    secOfDay = ((secOfDay % 86400) + 86400) % 86400;
+    var st = statusAt(q, secOfDay / 60);
+    var rem;
+    if (st.off) {
+      rem = st.end * 60 - secOfDay;
+      if (rem <= 0) rem += 86400;
+    } else {
+      rem = st.start * 60 - secOfDay;
+      if (rem <= 0) rem += 86400;
+    }
+    return rem;
+  }
+
+  // ------------------------------------------------------------------ сховище (localStorage + window.name + URL ?q=)
+  // Вибір черги зберігається у трьох місцях, щоб пережити перезавантаження навіть там,
+  // де localStorage недоступний або очищується (напр., вбудований перегляд файлів):
+  //   1) localStorage — основне сховище браузера;
+  //   2) window.name — переживає перезавантаження навіть при зміні origin;
+  //   3) параметр адреси ?q=3&sub=3.2 — переживає перезавантаження і дає посилання на свою чергу.
+  var NAME_PREFIX = 'powercut:';
+  var store = {
+    get: function (key, fallback) {
+      try { var raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); }
+      catch (e) { return fallback; }
+    },
+    set: function (key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+  };
+  var namePrefs = {};
+  try {
+    var nraw = window.name || '';
+    if (nraw.indexOf(NAME_PREFIX) === 0) {
+      var nobj = JSON.parse(nraw.slice(NAME_PREFIX.length));
+      if (nobj && typeof nobj === 'object') namePrefs = nobj;
+    }
+  } catch (e) { namePrefs = {}; }
+
+  function readUrlChoice() {
+    var out = { q: null, sub: null };
+    try {
+      var p = new URLSearchParams(location.search);
+      out.q = p.get('q');
+      out.sub = p.get('sub');
+    } catch (e) {}
+    return out;
+  }
+
+  var state = { queue: 1, sub: null, tab: 'my', query: '', hitsLimit: 100, preview: null, theme: null };
+  var urlChoice = readUrlChoice();
+  (function resolveInitialState() {
+    // черга: ?q= -> localStorage -> window.name -> 1
+    var qFromUrl = (urlChoice.q !== null && urlChoice.q !== '') ? Number(urlChoice.q) : NaN;
+    var qFromLs = Number(store.get('powercut.queue', undefined));
+    var qFromName = Number(namePrefs.queue);
+    if (byN.has(qFromUrl)) state.queue = qFromUrl;
+    else if (byN.has(qFromLs)) state.queue = qFromLs;
+    else if (byN.has(qFromName)) state.queue = qFromName;
+
+    // підчерга: ?sub= -> localStorage -> window.name (перше наявне джерело)
+    var lsSub = store.get('powercut.sub', undefined);
+    var subChoice = urlChoice.sub !== null ? urlChoice.sub : (lsSub !== undefined ? lsSub : namePrefs.sub);
+    if (typeof subChoice === 'string' && subsById.has(subChoice) && subsById.get(subChoice).q.n === state.queue) state.sub = subChoice;
+
+    var lsTab = store.get('powercut.tab', undefined);
+    var tabChoice = lsTab !== undefined ? lsTab : namePrefs.tab;
+    state.tab = tabChoice === 'all' ? 'all' : 'my';
+
+    var lsTheme = store.get('powercut.theme', undefined);
+    var savedTheme = lsTheme !== undefined ? lsTheme : namePrefs.theme;
+    if (savedTheme === 'light' || savedTheme === 'dark') state.theme = savedTheme;
+  })();
+
+  function savePrefs() {
+    store.set('powercut.queue', state.queue);
+    store.set('powercut.sub', state.sub);
+    store.set('powercut.tab', state.tab);
+    store.set('powercut.theme', state.theme);
+    try {
+      namePrefs.queue = state.queue;
+      namePrefs.sub = state.sub;
+      namePrefs.tab = state.tab;
+      namePrefs.theme = state.theme;
+      window.name = NAME_PREFIX + JSON.stringify(namePrefs);
+    } catch (e) {}
+  }
+
+  // оновлює ?q=...&sub=... в адресі (без перезавантаження сторінки)
+  function saveUrlChoice() {
+    try {
+      var params = new URLSearchParams(location.search);
+      params.set('q', String(state.queue));
+      if (state.sub) params.set('sub', state.sub); else params.delete('sub');
+      var qs = params.toString();
+      var base = location.href.replace(/[?#].*$/, '');
+      if (history.replaceState) history.replaceState(null, '', base + (qs ? '?' + qs : '') + (location.hash || ''));
+    } catch (e) {}
+  }
+
+  // синхронізуємо сховища з початковим вибором (напр., якщо черга прийшла з посилання ?q=)
+  savePrefs();
+  if (urlChoice.q !== null || urlChoice.sub !== null) saveUrlChoice();
+
+  // ------------------------------------------------------------------ DOM
+  var el = {
+    picker: $('#queuePicker'), subpicker: $('#subPicker'), hero: $('#hero'), chart: $('#chart'),
+    tabs: $('#tabs'), tabMy: $('#tabMy'), tabAll: $('#tabAll'), tabMyQ: $('#tabMyQ'),
+    toolNote: $('#toolNote'), searchSummary: $('#searchSummary'), searchCount: $('#searchCount'),
+    search: $('#search'), clearBtn: $('#clearBtn'), body: $('#addressBody'),
+    tip: $('#tip'), previewToggle: $('#previewToggle'), previewToggleText: $('#previewToggleText'),
+    previewBar: $('#previewBar'), slider: $('#timeSlider'), previewOut: $('#previewOut'),
+    toast: $('#ptoast'), toastTime: $('#toastTime'), toastReset: $('#toastReset'),
+    clockHM: $('#clockHM'), clockS: $('#clockS'), clockDate: $('#clockDate')
+  };
+
+  // ------------------------------------------------------------------ час
+  var now = new Date();
+  function refreshNow() { now = new Date(); }
+  function liveMin() {
+    return now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60 + now.getMilliseconds() / 60000;
+  }
+  function liveSec() {
+    return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+  }
+  function shownMin() { return state.preview === null ? liveMin() : state.preview; }
+  function curQ() { return byN.get(state.queue); }
+
+  var DAYS = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  var MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+  function dateLabel(d) {
+    return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  // ------------------------------------------------------------------ тема
+  var darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function applyTheme() {
+    var dark = state.theme ? state.theme === 'dark' : !!(darkMq && darkMq.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    var btn = $('#themeBtn');
+    if (btn) btn.setAttribute('aria-label', dark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему');
+  }
+  $('#themeBtn').addEventListener('click', function () {
+    var isDark = document.documentElement.dataset.theme === 'dark';
+    state.theme = isDark ? 'light' : 'dark';
+    savePrefs();
+    applyTheme();
+  });
+  if (darkMq) {
+    var onScheme = function () { if (!state.theme) applyTheme(); };
+    if (darkMq.addEventListener) darkMq.addEventListener('change', onScheme);
+    else if (darkMq.addListener) darkMq.addListener(onScheme);
+  }
+
+  // ------------------------------------------------------------------ рендер: вибір черги
+  function renderPicker() {
+    var t = shownMin();
+    el.picker.innerHTML = queues.map(function (q) {
+      var st = statusAt(q, t);
+      return '<button type="button" class="qbtn" data-q="' + q.n + '" aria-pressed="' + (q.n === state.queue) + '" aria-label="Черга ' + q.n + ': ' + esc(st.text) + '. Зробити моєю чергою">' +
+        '<span class="qbtn-top"><span class="qbtn-num">' + q.n + '</span><span class="qbtn-word">черга</span></span>' +
+        '<span class="qbtn-st ' + (st.off ? 'is-off' : 'is-on') + '" data-qstate="' + q.n + '"><i></i><span class="st-text">' + esc(st.text) + '</span></span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderSubpicker() {
+    var q = curQ();
+    var pills = ['<button type="button" class="spill" data-sub="" aria-pressed="' + (state.sub === null) + '">Будь-яка</button>'];
+    q.subs.forEach(function (s) {
+      pills.push('<button type="button" class="spill" data-sub="' + esc(s.id) + '" aria-pressed="' + (state.sub === s.id) + '">' + esc(s.id) +
+        '<small>· ' + s.count + ' ' + addrWord(s.count) + '</small></button>');
+    });
+    var hint = state.sub === null ? 'Не знаєте підчергу — залиште «Будь-яка»' : 'Показано лише вибрану підчергу';
+    el.subpicker.innerHTML = '<span class="sub-label">Ваша підчерга:</span>' + pills.join('') + '<span class="sub-hint">' + hint + '</span>';
+  }
+
+  // ------------------------------------------------------------------ рендер: картка «Моя черга»
+  function segsHtml(q) {
+    return q.segs.map(function (seg) {
+      var a = seg[0], b = seg[1];
+      return '<span class="offseg" style="left:' + (a / 14.4).toFixed(3) + '%;width:' + ((b - a) / 14.4).toFixed(3) + '%"></span>';
+    }).join('');
+  }
+
+  function winStateCls(r, t) {
+    if (r.b <= 1440) {
+      if (t >= r.b) return 'is-past';
+      if (t >= r.a) return 'is-now';
+      return 'is-next';
+    }
+    var end = r.b - 1440;
+    if (t < end || t >= r.a) return 'is-now';
+    return 'is-next';
+  }
+
+  function renderHero() {
+    var q = curQ();
+    var live = state.preview === null;
+    var t = shownMin();
+    var st = statusAt(q, t);
+    var change = st.off ? st.end : st.start;
+    var nextDay = (t + st.rem) >= 1440 - 1e-6;
+    var cdText, pill;
+    if (live) {
+      cdText = fmtCd(secondsToSwitch(q, liveSec()));
+      pill = st.off ? 'Зараз без світла' : 'Зараз є світло';
+    } else {
+      cdText = relText(st.rem);
+      pill = 'О ' + fmt(t) + ' · ' + (st.off ? 'без світла' : 'є світло');
+    }
+    var sub = state.sub ? subsById.get(state.sub).sub : null;
+    var subline = sub
+      ? 'Підчерга ' + sub.id + ' · ' + sub.count + ' ' + addrWord(sub.count)
+      : 'Усі підчерги · ' + q.total + ' ' + addrWord(q.total);
+
+    var ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+    var nowPct = (t / 14.4).toFixed(3);
+    var wins = q.ranges.map(function (r) {
+      var cls = winStateCls(r, t);
+      var tag = cls === 'is-past' ? 'вже було' : cls === 'is-now' ? (live ? 'зараз' : 'триває') : 'далі';
+      return '<li class="win ' + cls + '"><span class="win-time">' + esc(r.label) + '</span><span class="win-tag">' + tag + '</span></li>';
+    }).join('');
+
+    // планові відключення з Telegram для вибраної черги/підчерги на сьогодні (за Києвом)
+    var today = kyivToday(now);
+    var plans = plansForSelectedToday(today);
+    var planBars = plans.map(function (m) { return barSpans(m, 'hplanbar'); }).join('');
+    var planRow = '';
+    if (tgMessages.length) {
+      if (!plans.length) {
+        planRow = '<div class="winrow hplanrow"><span class="winlab"><i class="pdot"></i>Планові (Telegram)</span>' +
+          '<span class="hplan-empty">На сьогодні для ' + (state.sub ? 'підчерги ' + esc(state.sub) : 'черги ' + q.n) + ' у каналі не повідомляли</span></div>';
+      } else {
+        planRow = '<div class="winrow hplanrow"><span class="winlab"><i class="pdot"></i>Планові (Telegram)</span><div class="hplans">' +
+          plans.map(function (m) {
+            var pst = planStatus(m, today, t);
+            var pcls = pst === 'now' ? 'is-now' : pst === 'past' ? 'is-past' : 'is-next';
+            var ptag = pst === 'now' ? (live ? 'триває зараз' : 'триває') : pst === 'past' ? 'вже минуло' : 'заплановано';
+            return '<a class="hplan ' + pcls + '" href="' + esc(m.url) + '" target="_blank" rel="noopener" title="Повідомлення Херсонобленерго в Telegram · опубліковано ' + esc(m.pubLabel) + '">' +
+              '<span class="hplan-time">' + esc(planTime(m)) + '</span><span class="hplan-tag">' + ptag + '</span><span class="hplan-arrow" aria-hidden="true">↗</span></a>';
+          }).join('') + '</div></div>';
+      }
+    }
+
+    el.hero.className = 'hero card ' + (st.off ? 'is-off' : 'is-on') + (live ? ' is-live' : ' is-preview');
+    el.hero.innerHTML =
+      '<div class="hero-top">' +
+        '<div class="hero-id">' +
+          '<div class="hero-num" aria-hidden="true">' + q.n + '</div>' +
+          '<div>' +
+            '<p class="kicker">Ваша черга</p>' +
+            '<h3>Черга ' + q.n + '</h3>' +
+            '<p class="hero-sub">' + esc(subline) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="hero-state">' +
+          '<span class="state-pill"><i></i>' + esc(pill) + '</span>' +
+          '<p class="state-main"><span class="prep">до</span><span>' + fmt(change) + '</span>' + (nextDay ? '<span class="nextday">завтра</span>' : '') + '</p>' +
+          '<p class="state-foot"><span>' + (st.off ? 'Світло з’явиться через' : 'Світло вимкнуть через') + '</span><b class="countdown" id="cdVal">' + esc(cdText) + '</b></p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="hero-tl">' +
+        '<div class="htrack-wrap">' +
+          '<div class="htrack" role="img" aria-label="Доба черги ' + q.n + ': без світла ' + esc(q.ranges.map(function (r) { return r.label; }).join(', ')) + '">' +
+            segsHtml(q) + '<span class="grid"></span>' +
+          '</div>' +
+          '<span class="hnow" data-now-line data-t="' + fmt(Math.floor(t)) + '" style="left:' + nowPct + '%"></span>' + planBars +
+        '</div>' +
+        '<div class="hticks" aria-hidden="true">' + ticks.map(function (h) {
+          return '<span style="left:' + (h / 24 * 100).toFixed(4) + '%">' + pad(h) + '</span>';
+        }).join('') + '</div>' +
+      '</div>' +
+      '<div class="winrow">' +
+        '<span class="winlab">Вікна на сьогодні</span>' +
+        '<ul class="windows">' + wins + '</ul>' +
+      '</div>' + planRow;
+  }
+
+  // ------------------------------------------------------------------ рендер: шкала всіх черг
+  function renderChart() {
+    hideHover();
+    var t = shownMin();
+    var today = kyivToday(now);
+    var lp = $('#legendPlan');
+    if (lp) lp.hidden = tgMessages.length === 0;
+    var ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+    var lab = 'Черга %n: %s. Зробити моєю чергою';
+    var html = '<div class="ruler" aria-hidden="true"><span></span><div class="ruler-track">' + ticks.map(function (h) {
+      return '<span class="' + (h % 6 === 0 ? 'major' : 'minor') + '" style="left:' + (h / 24 * 100).toFixed(4) + '%">' + pad(h) + '</span>';
+    }).join('') + '</div></div><div class="rows">';
+    queues.forEach(function (q) {
+      var st = statusAt(q, t);
+      var sel = q.n === state.queue;
+      html += '<button type="button" class="qrow" data-q="' + q.n + '" aria-pressed="' + sel + '" aria-label="' + esc(lab.replace('%n', q.n).replace('%s', st.text)) + '">' +
+        '<span class="qlab"><span class="qname">Черга ' + q.n + (sel ? '<span class="qyours">ваша</span>' : '') + '</span>' +
+          '<span class="qstat ' + (st.off ? 'is-off' : 'is-on') + '" data-qstate="' + q.n + '"><i></i><span class="st-text">' + esc(st.text) + '</span></span></span>' +
+        '<span class="qtrack-area"><span class="qtrack">' + segsHtml(q) + '<span class="grid"></span></span>' +
+          '<span class="now" data-now-line style="left:' + (t / 14.4).toFixed(3) + '%"></span>' + planBarsForQueue(q.n, today) +
+          '<span class="hoverline" hidden></span></span>' +
+      '</button>';
+    });
+    html += '</div>';
+    el.chart.innerHTML = html;
+  }
+
+  // ------------------------------------------------------------------ рендер: адреси
+  var PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.6 7-11.3A7 7 0 0 0 5 9.7C5 15.4 12 21 12 21z"/><circle cx="12" cy="9.7" r="2.4"/></svg>';
+  var CHEV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+  function subCard(q, s, opts) {
+    var groups = s.groups.map(function (g) {
+      return '<div class="group">' +
+        (g.d ? '<h4 class="ghead">' + PIN_SVG + esc(g.d) + '<span class="gcount">' + g.s.length + ' ' + addrWord(g.s.length) + '</span></h4>' : '') +
+        '<ul class="addr">' + g.s.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+      '</div>';
+    }).join('');
+    return '<section class="subcard' + (opts.picked ? ' is-picked' : '') + '" id="sub-' + esc(s.id.replace('.', '-')) + '">' +
+      '<div class="subhead"><span class="subbadge">Підчерга ' + esc(s.id) + '</span><span class="subcount">' + s.count + ' ' + addrWord(s.count) + '</span>' +
+        (opts.pick ? '<button type="button" class="ghost-btn pick-sub" data-pick-sub="' + esc(s.id) + '">Це моя підчерга</button>' : '') +
+      '</div>' + groups + '</section>';
+  }
+
+  function qAcc(q) {
+    var mine = q.n === state.queue;
+    return '<details class="qacc' + (mine ? ' is-mine' : '') + '" data-q="' + q.n + '"' + (mine ? ' open' : '') + '>' +
+      '<summary>' +
+        '<span class="acc-num" aria-hidden="true">' + q.n + '</span>' +
+        '<span class="acc-main"><b>Черга ' + q.n + (mine ? '<em>ваша</em>' : '') + '</b><span class="acc-times">' +
+          q.ranges.map(function (r) { return esc(r.label); }).join(' · ') + '</span></span>' +
+        '<span class="acc-count">' + q.total + ' ' + addrWord(q.total) + '</span>' +
+        '<span class="acc-chev" aria-hidden="true">' + CHEV_SVG + '</span>' +
+      '</summary>' +
+      '<div class="acc-body">' + q.subs.map(function (s) { return subCard(q, s, { pick: false, picked: false }); }).join('') + '</div>' +
+    '</details>';
+  }
+
+  function highlight(text, nq) {
+    var hay = normKeep(text);
+    var i = hay.indexOf(nq);
+    if (i < 0) return esc(text);
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + nq.length)) + '</mark>' + esc(text.slice(i + nq.length));
+  }
+
+  function renderSearch(nq, rawDisplay) {
+    var hits = [];
+    queues.forEach(function (q) {
+      q.subs.forEach(function (s) {
+        s.groups.forEach(function (g) {
+          var headingHit = g.d ? norm(g.d).indexOf(nq) !== -1 : false;
+          g.s.forEach(function (entry) {
+            if (norm(entry).indexOf(nq) !== -1 || headingHit) hits.push({ q: q, s: s, g: g, entry: entry });
+          });
+        });
+      });
+    });
+    var total = hits.length;
+    if (!total) {
+      el.searchCount.innerHTML = 'За запитом «' + esc(rawDisplay) + '» нічого не знайдено';
+      el.body.innerHTML = '<div class="empty"><b>Нічого не знайдено</b>Перевірте написання або спробуйте коротшу частину назви — наприклад, «Перекоп» замість «Перекопська 146». У графіку вулиці часто записані зі старими назвами в дужках.</div>';
+      return;
+    }
+    el.searchCount.innerHTML = 'Знайдено <b>' + total + '</b> ' + hitWord(total) + ' за запитом «' + esc(rawDisplay) + '»';
+    var shown = hits.slice(0, state.hitsLimit);
+    var html = '<div class="hits">' + shown.map(function (h) {
+      return '<button type="button" class="hit" data-hit-q="' + h.q.n + '" data-hit-sub="' + esc(h.s.id) + '" aria-label="Черга ' + h.q.n + ', підчерга ' + esc(h.s.id) + ': ' + esc(h.entry) + '. Показати графік черги">' +
+        '<span class="hit-addr">' + highlight(h.entry, nq) + '</span>' +
+        '<span class="hit-meta"><span class="qtag">Черга ' + h.q.n + '</span><span>Підчерга ' + esc(h.s.id) + (h.g.d ? ' · ' + esc(h.g.d) : '') + '</span></span>' +
+        '<span class="hit-times">' + h.q.ranges.map(function (r) { return esc(r.label); }).join(' · ') + '</span>' +
+      '</button>';
+    }).join('') + '</div>';
+    if (total > shown.length) {
+      html += '<div class="more-wrap"><button type="button" class="ghost-btn" data-action="more">Показати ще ' + Math.min(150, total - shown.length) + '</button>' +
+        '<span class="more-note">Показано ' + shown.length + ' із ' + total + '</span></div>';
+    } else if (total > 8) {
+      html += '<div class="more-wrap"><span class="more-note">Показано всі ' + total + ' ' + hitWord(total) + '</span></div>';
+    }
+    el.body.innerHTML = html;
+  }
+
+  function renderAddresses() {
+    var raw = state.query;
+    var nq = norm(raw);
+    if (nq) { renderSearch(nq, raw.trim()); return; }
+    var q = curQ();
+    if (state.tab === 'all') { el.body.innerHTML = queues.map(qAcc).join(''); return; }
+    if (state.sub) {
+      var s = subsById.get(state.sub).sub;
+      el.body.innerHTML = '<div class="filternote"><span>Показано лише підчергу <b>' + esc(s.id) + '</b> черги ' + q.n + ' — ' + s.count + ' ' + addrWord(s.count) + '.</span>' +
+        '<button type="button" class="linkbtn" data-action="clear-sub">Показати всі підчерги черги ' + q.n + '</button></div>' +
+        subCard(q, s, { pick: false, picked: true });
+    } else {
+      el.body.innerHTML = q.subs.map(function (sub) { return subCard(q, sub, { pick: true, picked: false }); }).join('');
+    }
+  }
+
+  function updateToolbar() {
+    var hasQuery = state.query.trim().length > 0;
+    el.tabMy.setAttribute('aria-selected', String(state.tab === 'my'));
+    el.tabAll.setAttribute('aria-selected', String(state.tab === 'all'));
+    el.tabMyQ.textContent = String(state.queue);
+    el.tabs.hidden = hasQuery;
+    el.toolNote.hidden = hasQuery;
+    el.searchSummary.hidden = !hasQuery;
+    el.clearBtn.hidden = state.query.length === 0;
+    if (!hasQuery) {
+      el.toolNote.textContent = 'Усього ' + TOTAL + ' ' + addrWord(TOTAL) + ' у ' + SUB_COUNT + ' підчергах';
+    }
+  }
+
+  // ------------------------------------------------------------------ рендер: планові відключення (Telegram)
+  function pitemHtml(m, opts) {
+    var st = opts.archive ? 'past' : planStatus(m, opts.today, opts.t);
+    var mine = msgApplies(m, state.queue, state.sub);
+    var qhtml = m.queues.map(function (q) {
+      var qmine = msgApplies({ queues: [q] }, state.queue, state.sub);
+      var sub = subsLabel(q.subs);
+      return '<span class="pq' + (qmine ? ' is-mine' : '') + '" title="Черга ' + q.n + ', підчерги: ' + esc(sub) + '"><b>Черга ' + q.n + '</b>' +
+        (qmine ? '<em>ваша</em>' : '') + '<small>' + esc(sub) + '</small></span>';
+    }).join('');
+    var tag = '', tagCls = '';
+    if (!opts.archive) {
+      if (st === 'now') { tag = opts.live ? 'триває зараз' : 'триває'; tagCls = 'is-now'; }
+      else if (st === 'past') { tag = 'вже минуло'; tagCls = 'is-past'; }
+      else if (st === 'future') { var p = isoParts(m.date); tag = 'на ' + pad(p.d) + '.' + pad(p.m); tagCls = 'is-next'; }
+      else { tag = 'заплановано'; tagCls = 'is-next'; }
+    }
+    var stateCls = opts.archive ? 'is-arch' : ('is-' + (st === 'now' ? 'now' : st === 'past' ? 'past' : 'next'));
+    var ch = tgOf(m), chTitle = tgCleanTitle(ch.title);
+    return '<article class="pitem ' + stateCls + (mine ? ' is-mine' : '') + '">' +
+      '<div class="pitem-head"><span class="pitem-time">' + esc(planTime(m)) + '</span>' +
+        (opts.archive ? '' : '<span class="pstatus ' + tagCls + '">' + tag + '</span>') + '</div>' +
+      '<div class="pitem-queues">' + qhtml + '</div>' +
+      '<div class="pitem-foot"><span class="pitem-meta"><span class="psrc" title="Джерело: ' + esc(chTitle) + '">' + esc(tgShortTitle(ch)) + '</span>' +
+        '<span>Опубліковано ' + esc(m.pubLabel) + '</span></span>' +
+        '<a class="pitem-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">Повідомлення в Telegram ↗</a></div>' +
+    '</article>';
+  }
+
+  function renderPlanned() {
+    var bodyEl = $('#planBody'), dateEl = $('#planDate'), updEl = $('#planUpdated');
+    if (updEl) updEl.textContent = TG.fetched_label ? 'Оновлено ' + TG.fetched_label : 'Дані ще не оновлювалися';
+    if (!bodyEl) return;
+    var today = kyivToday(now);
+    var live = state.preview === null;
+    var t = shownMin();
+    if (!tgMessages.length) {
+      if (dateEl) dateEl.textContent = 'Планові відключення';
+      bodyEl.innerHTML = '<div class="plan-empty"><b>Даних поки немає</b><span>Моніторинг каналу ще не додав жодного повідомлення про планові відключення.</span></div>';
+      return;
+    }
+    var upcoming = tgMessages.filter(function (m) { return m.date >= today; }).sort(cmpMsg);
+    var past = tgMessages.filter(function (m) { return m.date < today; });
+    if (dateEl) dateEl.textContent = 'Сьогодні, ' + dateLabelShort(today);
+    var prevArc = bodyEl.querySelector('#planArchive');
+    var arcOpen = prevArc ? prevArc.open : null;
+
+    var html = '';
+    if (upcoming.length) {
+      var active = upcoming.filter(function (m) { return m.date === today && planStatus(m, today, t) === 'now'; });
+      if (active.length) {
+        // однакові вікна від обох каналів показуємо в попередженні один раз
+        var seenActive = {}, parts = [];
+        active.forEach(function (m) {
+          var sig = planTime(m) + '|' + m.queues.map(function (q) { return q.n + ':' + q.subs.join(','); }).sort().join(';');
+          if (seenActive[sig]) return;
+          seenActive[sig] = true;
+          var qs = m.queues.map(function (q) { return q.n; });
+          parts.push('<b>' + esc(planTime(m)) + '</b> — ' + esc(queueNames(qs)) + ' до ' + fmt(m.b % 1440) +
+            (msgApplies(m, state.queue, state.sub) ? ' <span class="plan-alert-mine">· ваша черга</span>' : ''));
+        });
+        html += '<div class="plan-alert"><i></i><span>' + (live ? 'Зараз триває' : 'О ' + fmt(t) + ' триває') +
+          ' планове відключення: ' + parts.join('; ') + '</span></div>';
+      }
+      html += '<div class="plist">' + upcoming.map(function (m) {
+        return pitemHtml(m, { today: today, t: t, live: live, archive: false });
+      }).join('') + '</div>';
+    } else {
+      html += '<div class="plan-empty"><b>На сьогодні повідомлень про планові відключення ще немає</b>' +
+        '<span>Останнє оновлення даних: ' + esc(TG.fetched_label || '—') + '. Нижче — повідомлення за попередні дні.</span></div>';
+    }
+    if (past.length) {
+      var dates = [];
+      past.forEach(function (m) { if (dates.indexOf(m.date) === -1) dates.push(m.date); });
+      dates.sort().reverse();
+      var arch = dates.map(function (d) {
+        var list = past.filter(function (m) { return m.date === d; }).sort(cmpMsg);
+        return '<div class="pday"><h4 class="pday-title">' + esc(dayTitle(d)) + '<span>' + list.length + ' ' +
+          plural(list.length, 'повідомлення', 'повідомлення', 'повідомлень') + '</span></h4>' +
+          '<div class="plist">' + list.map(function (m) { return pitemHtml(m, { today: today, t: t, live: live, archive: true }); }).join('') + '</div></div>';
+      }).join('');
+      var isOpen = arcOpen === null ? !upcoming.length : arcOpen;
+      html += '<details class="plan-archive" id="planArchive"' + (isOpen ? ' open' : '') + '><summary>Попередні дні' +
+        '<span class="parc-count">' + past.length + ' ' + plural(past.length, 'повідомлення', 'повідомлення', 'повідомлень') + ' · ' +
+        dates.length + ' ' + plural(dates.length, 'день', 'дні', 'днів') + '</span>' +
+        '<span class="parc-chev" aria-hidden="true">' + CHEV_SVG + '</span></summary>' +
+        '<div class="plan-archive-body">' + arch + '</div></details>';
+    }
+    bodyEl.innerHTML = html;
+  }
+
+  function planSignature() {
+    var today = kyivToday(now);
+    var t = shownMin();
+    var parts = [today, state.preview === null ? 'L' : 'P' + state.preview, state.queue, state.sub || '',
+      tgMessages.length, TG.fetched_label || ''];
+    tgMessages.forEach(function (m) {
+      if (m.date >= today) parts.push(m.id + ':' + planStatus(m, today, t));
+    });
+    return parts.join('|');
+  }
+
+  function heroSig(t) {
+    var q = curQ(), st = statusAt(q, t), change = st.off ? st.end : st.start;
+    var nextDay = (t + st.rem) >= 1440 - 1e-6;
+    var wins = q.ranges.map(function (r) { return winStateCls(r, t); }).join(',');
+    var today = kyivToday(now);
+    var plans = plansForSelectedToday(today).map(function (m) { return m.id + ':' + planStatus(m, today, t); }).join(',');
+    return [today, state.queue, state.sub || '', st.off ? 1 : 0, fmt(change), nextDay ? 1 : 0, fmt(Math.floor(t)), wins, plans, tgMessages.length].join('|');
+  }
+
+  // ------------------------------------------------------------------ дії
+  var lastHeroSig = null, lastPlanSig = null, lastChartDay = null;
+
+  function setSub(id) {
+    var valid = (id && subsById.has(id) && subsById.get(id).q.n === state.queue) ? id : null;
+    if (state.sub === valid) return;
+    state.sub = valid;
+    savePrefs();
+    saveUrlChoice();
+    renderSubpicker(); renderHero(); renderPlanned(); renderAddresses();
+    lastHeroSig = null; lastPlanSig = planSignature();
+  }
+
+  function selectQueue(n, sub) {
+    if (!byN.has(n)) return;
+    state.queue = n;
+    state.sub = (sub && subsById.has(sub) && subsById.get(sub).q.n === n) ? sub : null;
+    savePrefs();
+    saveUrlChoice();
+    renderPicker(); renderSubpicker(); renderHero(); renderChart(); renderPlanned(); renderAddresses(); updateToolbar();
+    lastHeroSig = null; lastPlanSig = planSignature();
+  }
+
+  function clearSearch() {
+    if (el.search.value) el.search.value = '';
+    state.query = '';
+    state.hitsLimit = 100;
+    updateToolbar();
+    renderAddresses();
+  }
+
+  function goToHit(qn, subId) {
+    clearTimeout(searchTimer);
+    state.tab = 'my';
+    state.query = '';
+    state.hitsLimit = 100;
+    if (el.search.value) el.search.value = '';
+    selectQueue(qn, subId);
+    var target = document.getElementById('my');
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ------------------------------------------------------------------ події: вибір черги
+  el.picker.addEventListener('click', function (e) {
+    var b = e.target.closest('.qbtn');
+    if (b) selectQueue(Number(b.dataset.q), null);
+  });
+  el.subpicker.addEventListener('click', function (e) {
+    var b = e.target.closest('.spill');
+    if (b) setSub(b.dataset.sub || null);
+  });
+
+  // ------------------------------------------------------------------ події: шкала
+  var hoverLine = null;
+  function hideHover() {
+    el.tip.hidden = true;
+    el.tip.classList.remove('is-below');
+    if (hoverLine) { hoverLine.hidden = true; hoverLine = null; }
+  }
+  el.chart.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch') { hideHover(); return; }
+    var row = e.target.closest ? e.target.closest('.qrow') : null;
+    if (!row) { hideHover(); return; }
+    var track = row.querySelector('.qtrack');
+    var r = track.getBoundingClientRect();
+    if (e.clientX < r.left - 2 || e.clientX > r.right + 2) { hideHover(); return; }
+    var frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    var min = Math.min(1439, Math.floor(frac * 1440));
+    var q = byN.get(Number(row.dataset.q));
+    var st = statusAt(q, min);
+    var hl = row.querySelector('.hoverline');
+    if (hoverLine && hoverLine !== hl) hoverLine.hidden = true;
+    hoverLine = hl;
+    hl.hidden = false;
+    hl.style.left = (min / 14.4) + '%';
+    var today = kyivToday(now);
+    var planLines = [], seenPlan = {};
+    tgMessages.forEach(function (m) {
+      if (m.date !== today) return;
+      var inside = (min >= m.a && min < Math.min(m.b, 1440)) || (m.b > 1440 && min < m.b - 1440);
+      if (!inside) return;
+      m.queues.forEach(function (qq) {
+        if (qq.n !== q.n) return;
+        var sig = planTime(m) + '|' + (qq.subs.length ? qq.subs.slice().sort().join(',') : 'all');
+        if (seenPlan[sig]) return;
+        seenPlan[sig] = true;
+        planLines.push('<span class="tip-plan">● планове: ' + esc(planTime(m)) + ' (' + esc(subsLabel(qq.subs)) + ')</span>');
+      });
+    });
+    el.tip.innerHTML = '<b>' + fmt(min) + '</b> · Черга ' + q.n + '<br><span>' +
+      (st.off ? 'без світла · до ' + fmt(st.end) : 'світло є · вимкнуть о ' + fmt(st.start)) + '</span>' +
+      (planLines.length ? '<br>' + planLines.join('<br>') : '');
+    el.tip.hidden = false;
+    var tw = el.tip.offsetWidth, th = el.tip.offsetHeight;
+    var x = Math.min(window.innerWidth - tw / 2 - 8, Math.max(tw / 2 + 8, e.clientX));
+    var y = r.top - 10, below = false;
+    if (y - th < 8) { y = r.bottom + 10; below = true; }
+    el.tip.classList.toggle('is-below', below);
+    el.tip.style.left = x + 'px';
+    el.tip.style.top = y + 'px';
+  });
+  el.chart.addEventListener('pointerleave', hideHover);
+  el.chart.addEventListener('pointercancel', hideHover);
+  el.chart.addEventListener('click', function (e) {
+    var row = e.target.closest('.qrow');
+    if (!row) return;
+    var n = Number(row.dataset.q);
+    if (n !== state.queue) selectQueue(n, null);
+  });
+
+  // ------------------------------------------------------------------ події: вкладки, пошук, адреси
+  el.tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('.tab');
+    if (!b) return;
+    state.tab = b.dataset.tab === 'all' ? 'all' : 'my';
+    savePrefs();
+    state.hitsLimit = 100;
+    updateToolbar();
+    renderAddresses();
+  });
+
+  var searchTimer = 0;
+  el.search.addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      state.query = el.search.value;
+      state.hitsLimit = 100;
+      updateToolbar();
+      renderAddresses();
+    }, 90);
+  });
+  el.search.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && el.search.value) { e.preventDefault(); clearSearch(); }
+  });
+  el.clearBtn.addEventListener('click', function () { clearSearch(); el.search.focus(); });
+
+  el.body.addEventListener('click', function (e) {
+    var pick = e.target.closest('[data-pick-sub]');
+    if (pick) { setSub(pick.dataset.pickSub); return; }
+    var hit = e.target.closest('.hit');
+    if (hit) { goToHit(Number(hit.dataset.hitQ), hit.dataset.hitSub); }
+  });
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-action]');
+    if (!a) return;
+    var act = a.dataset.action;
+    if (act === 'cancel-search') { clearSearch(); el.search.focus(); }
+    else if (act === 'more') { state.hitsLimit += 150; renderAddresses(); }
+    else if (act === 'clear-sub') { setSub(null); }
+  });
+
+  // ------------------------------------------------------------------ режим перегляду іншого часу
+  function syncPreviewUI() {
+    var on = state.preview !== null;
+    el.previewToggle.setAttribute('aria-pressed', String(on));
+    el.previewToggleText.textContent = on ? 'Повернутися до зараз' : 'Подивитися на інший час';
+    el.previewBar.hidden = !on;
+    el.toast.hidden = !on;
+    if (on) {
+      el.slider.value = String(state.preview);
+      el.previewOut.textContent = fmt(state.preview);
+      el.toastTime.textContent = fmt(state.preview);
+    }
+  }
+  function setPreview(minutes) {
+    state.preview = minutes === null ? null : Math.max(0, Math.min(1439, Math.round(minutes)));
+    syncPreviewUI();
+    renderPicker(); renderHero(); renderChart(); renderPlanned();
+    lastHeroSig = null; lastPlanSig = planSignature();
+  }
+  el.previewToggle.addEventListener('click', function () {
+    if (state.preview === null) { refreshNow(); setPreview(Math.round(liveMin())); }
+    else setPreview(null);
+  });
+  el.slider.addEventListener('input', function () {
+    state.preview = Number(el.slider.value);
+    el.previewOut.textContent = fmt(state.preview);
+    el.toastTime.textContent = fmt(state.preview);
+    renderPicker(); renderHero(); renderChart(); renderPlanned();
+    lastHeroSig = null; lastPlanSig = planSignature();
+  });
+  el.toastReset.addEventListener('click', function () { setPreview(null); });
+
+  // ------------------------------------------------------------------ живий час
+  function tick() {
+    refreshNow();
+    el.clockHM.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    el.clockS.textContent = pad(now.getSeconds());
+    el.clockDate.textContent = dateLabel(now);
+    if (state.preview !== null) return;
+
+    var t = liveMin();
+    $$('[data-now-line]').forEach(function (line) { line.style.left = (t / 14.4).toFixed(3) + '%'; });
+    queues.forEach(function (q) {
+      var st = statusAt(q, t);
+      $$('[data-qstate="' + q.n + '"]').forEach(function (w) {
+        w.classList.toggle('is-off', st.off);
+        w.classList.toggle('is-on', !st.off);
+        var tx = w.querySelector('.st-text');
+        if (tx && tx.textContent !== st.text) tx.textContent = st.text;
+      });
+    });
+
+    // зміна дня за Києвом — перемальовуємо сині смужки планових відключень
+    var today = kyivToday(now);
+    if (today !== lastChartDay) { lastChartDay = today; renderChart(); }
+    // статуси планових вікон (заплановано / триває / вже минуло) змінюються рідко
+    var ps = planSignature();
+    if (ps !== lastPlanSig) { lastPlanSig = ps; renderPlanned(); }
+    // картку «Моя черга» перемальовуємо лише при структурних змінах,
+    // а щосекунди оновлюємо тільки відлік (щоб не заважати клікам по посиланнях)
+    var hs = heroSig(t);
+    if (hs !== lastHeroSig) {
+      lastHeroSig = hs;
+      renderHero();
+    } else {
+      var cd = $('#cdVal');
+      if (cd) {
+        var txt = fmtCd(secondsToSwitch(curQ(), liveSec()));
+        if (cd.textContent !== txt) cd.textContent = txt;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ старт
+  function init() {
+    applyTheme();
+    var meta = DATA.meta || {};
+    if (meta.updated_short) $('#metaUpdated').textContent = 'Оновлено ' + meta.updated_short;
+    $('#metaCounts').textContent = queues.length + ' черг · ' + SUB_COUNT + ' підчерг · ' + TOTAL + ' ' + addrWord(TOTAL);
+    var tgLinksHtml = tgChannels.map(function (c) {
+      return '<a class="inline-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">@' + esc(c.username) + '</a>';
+    }).join(', ');
+    $('#footSource').innerHTML = 'Джерело графіка: PDF «' + esc(DATA.title) + '» — файл <b>' + esc(DATA.source) + '</b> (Telegram Desktop, збережено ' +
+      esc(meta.updated_label || meta.updated_short || '') + '). Адреси в списках відсортовано за абеткою. Планові відключення — з Telegram-каналів ' + tgLinksHtml + '.';
+    var linksEl = $('#tgChannelLinks');
+    if (linksEl) {
+      linksEl.innerHTML = tgChannels.map(function (c) {
+        return '<a class="inline-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">«' + esc(tgCleanTitle(c.title)) + '»</a>';
+      }).join(' та ');
+    }
+    var btnsEl = $('#tgChannelBtns');
+    if (btnsEl) {
+      var tgSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 3.3 2.9 10.6c-1 .4-1 1.8.1 2.2l5.1 1.7 2 6.2c.3.9 1.4 1.1 2 .4l2.8-3.1 5.1 3.8c.8.6 1.9.1 2.1-.9l3-15.6c.2-1.1-.8-2-1.6-2zM9.7 14.3l-.3 4.1-1.5-4.6 9.1-5.9-7.3 6.4z"/></svg>';
+      btnsEl.innerHTML = tgChannels.map(function (c) {
+        return '<a class="ghost-btn plan-ch-btn" href="' + esc(c.url) + '" target="_blank" rel="noopener" title="Telegram-канал «' + esc(tgCleanTitle(c.title)) + '»">' + tgSvg + esc(tgShortTitle(c)) + '</a>';
+      }).join('');
+    }
+    var lp = $('#legendPlan');
+    if (lp) lp.hidden = tgMessages.length === 0;
+
+    el.search.value = '';
+    refreshNow();
+    syncPreviewUI();
+    renderPicker(); renderSubpicker(); renderHero(); renderChart(); renderPlanned(); updateToolbar(); renderAddresses();
+    lastChartDay = kyivToday(now);
+    lastPlanSig = planSignature();
+    lastHeroSig = heroSig(liveMin());
+    tick();
+    setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>
