@@ -647,9 +647,6 @@ svg { display: block; }
   font-size: 11.5px; font-weight: 700; line-height: 1.45; color: var(--ink-2);
 }
 .psrc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2aabee; flex: none; }
-/* однакове вікно підтвердили обидва канали — обидва бейджі підсвічуються */
-.psrc.is-dup { background: var(--plan-soft); border-color: var(--plan-line); color: var(--plan-ink); }
-.psrc.is-dup::before { background: var(--plan); }
 .pitem-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .pitem-link {
   display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;

@@ -667,11 +667,11 @@
     }
     var stateCls = opts.archive ? 'is-arch' : ('is-' + (st === 'now' ? 'now' : st === 'past' ? 'past' : 'next'));
 
-    // джерела: якщо однакове вікно опублікували обидва канали — обидва бейджі підсвічуються на одній картці
+    // джерела: якщо однакове вікно опублікували обидва канали — на одній картці просто показуються обидва звичайні бейджі
     var multi = sources.length > 1;
     var badges = sources.map(function (src) {
       var ch = tgOf(src);
-      return '<span class="psrc' + (multi ? ' is-dup' : '') + '" title="' + esc(tgCleanTitle(ch.title)) +
+      return '<span class="psrc" title="' + esc(tgCleanTitle(ch.title)) +
         (multi ? ' · підтверджено обома каналами' : '') + ' · опубліковано ' + esc(src.pubLabel) + '">' + esc(tgShortTitle(ch)) + '</span>';
     }).join('');
     // найраніша публікація (хто першим повідомив)
