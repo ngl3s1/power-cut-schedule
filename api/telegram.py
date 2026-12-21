@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KYIV = ZoneInfo("Europe/Kyiv")
 
-DEFAULT_SITE_URL = "https://nglesi.github.io/power-cut-schedule/"
+DEFAULT_SITE_URL = "https://ngl3s1.github.io/power-cut-schedule/"
 DATA_CACHE_TTL = float(os.environ.get("DATA_CACHE_TTL", "120") or "120")
 
 BOT_COMMANDS = [
@@ -76,7 +76,7 @@ def _http_get(url: str, timeout: float = 12) -> str:
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "PowerCutScheduleBot/1.0 (+https://github.com/nglesi/power-cut-schedule)",
+            "User-Agent": "PowerCutScheduleBot/1.0 (+https://github.com/ngl3s1/power-cut-schedule)",
             "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
         },
     )

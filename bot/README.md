@@ -10,9 +10,14 @@
 - просто текст `3`, `3.2` або назва вулиці — те саме без слешів.
 
 Дані бот бере з опублікованої сторінки (`SITE_URL`, типово
-`https://nglesi.github.io/power-cut-schedule/`), тому окремо оновлювати його не треба.
+`https://ngl3s1.github.io/power-cut-schedule/`), тому окремо оновлювати його не треба.
 Якщо сайт тимчасово недоступний — використовує локальні `data/schedule.json` і
 `data/telegram.json` (вони входять у функцію Vercel через `vercel.json`).
+
+> Важливо: сторінка на GitHub Pages працює лише коли репозиторій **публічний**, а в
+> `Settings → Pages → Source` вибрано **GitHub Actions**. Якщо сторінка ще не відкривається,
+> спершу зробіть репозиторій публічним і ввімкніть Pages, або вкажіть у `SITE_URL` іншу
+> адресу опублікованої сторінки.
 
 ## ⚠️ Токен
 
@@ -30,24 +35,31 @@ Vercel не «засинає» надовго, не потребує картк�
 повідомлення Telegram. Один файл `api/telegram.py` — це serverless-функція за адресою
 `/api/telegram`.
 
-1. Запуште гілку `tg-bot` у GitHub (вона вже є) і в Vercel → **Add New Project** →
-   імпортуйте `nglesi/power-cut-schedule`, виберіть гілку **`tg-bot`**
-   (Framework Preset: Other, Build Command і Output Directory залиште порожніми).
+1. У Vercel → **Add New Project** → імпортуйте **`ngl3s1/power-cut-schedule`**.
+   На екрані імпорту біля назви репозиторію натисніть на поточну гілку (`main`) і
+   виберіть **`tg-bot`**. Якщо гілку не видно на цьому кроці — імпортуйте `main`, а потім
+   у **Settings → Git → Production Branch** вкажіть `tg-bot` і зробіть Redeploy.
+   - **Application Preset:** `Other` (не `Python`, щоб `api/telegram.py` став окремою
+     serverless-функцією);
+   - **Root Directory:** `./`; Build Command і Output Directory залиште порожніми.
+   - Якщо репозиторій приватний, переконайтеся, що Vercel GitHub App має доступ до
+     `ngl3s1/power-cut-schedule` (Vercel → Account Settings → Applications / GitHub).
 2. У **Settings → Environment Variables** додайте для Production (і Preview, якщо треба):
-   - `BOT_TOKEN` — новий токен від @BotFather;
+   - `BOT_TOKEN` — токен від @BotFather (не комітити в репозиторій);
    - `TELEGRAM_WEBHOOK_SECRET` — випадковий рядок (напр., `py -3 -c "import secrets; print(secrets.token_urlsafe(32))"`),
      щоб сторонні не могли слати підроблені оновлення на webhook;
-   - `SITE_URL` — необовʼязково, якщо адреса сайту інша (типово
-     `https://nglesi.github.io/power-cut-schedule/`).
+   - `SITE_URL` — адреса опублікованої сторінки, якщо вона не
+     `https://ngl3s1.github.io/power-cut-schedule/` (напр., власний домен або інший хостинг).
+     Після переносу репозиторію стара адреса `nglesi.github.io` більше не працює.
 3. Зробіть **Redeploy** (щоб змінні застосувалися) і скопіюйте домен проєкту, напр.
-   `https://power-cut-bot.vercel.app`. Адреса webhook:
-   `https://power-cut-bot.vercel.app/api/telegram`.
+   `https://power-cut-schedule-bot.vercel.app`. Адреса webhook:
+   `https://power-cut-schedule-bot.vercel.app/api/telegram`.
 4. Один раз із будь-якого компʼютера (де є Python 3.10+) встановіть webhook і меню команд:
 
    ```powershell
    $env:BOT_TOKEN="НОВИЙ_ТОКЕН"
    $env:TELEGRAM_WEBHOOK_SECRET="ТОЙ_САМИЙ_СЕКРЕТ"
-   py -3 -m bot.cli init https://power-cut-bot.vercel.app/api/telegram --secret $env:TELEGRAM_WEBHOOK_SECRET
+   py -3 -m bot.cli init https://power-cut-schedule-bot.vercel.app/api/telegram --secret $env:TELEGRAM_WEBHOOK_SECRET
    ```
 
    Перевірка: `py -3 -m bot.cli webhook-info` — має бути `url` вашого домену й
@@ -60,6 +72,8 @@ Vercel не «засинає» надовго, не потребує картк�
 > GitHub Pages workflow `.github/workflows/update.yml` запускається лише на push у
 > `main`/`master`, тому push у гілку `tg-bot` не змінює сайт. Коли бот буде готовий,
 > гілку можна змержити в `main` через Pull Request — сайт і бот житимуть разом.
+> Після переносу репозиторію сайт має бути на `https://ngl3s1.github.io/power-cut-schedule/`
+> (репозиторій публічний + Pages source = GitHub Actions).
 
 ### Варіант 2: свій ПК або VPS, long polling (без webhook)
 
