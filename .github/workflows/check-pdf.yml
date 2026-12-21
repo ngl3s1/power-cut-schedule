@@ -1,0 +1,50 @@
+name: Перевірка офіційного PDF графіка (ksoe.com.ua)
+
+# Раз на добу перевіряє, чи не змінився PDF графіка на https://ksoe.com.ua/disconnection/.
+# Якщо змінився — створює (або коментує) GitHub issue з описом змін і прикріплює новий PDF.
+on:
+  schedule:
+    - cron: "0 6 * * *"   # щодня о 06:00 UTC (08:00/09:00 за Києвом)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Залежності
+        run: pip install pymupdf
+
+      - name: Перевірити PDF на ksoe.com.ua
+        id: check
+        continue-on-error: true
+        run: python tools/check_source_pdf.py
+
+      - name: Завантажити новий PDF як артефакт
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: grafik-ekstrennih-vidkljuchen-new
+          path: .pdf-check/grafik_ekstrennih_vidkljuchen.pdf
+          retention-days: 30
+
+      - name: Створити issue, якщо PDF змінився
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXISTING=$(gh issue list --state open --search 'in:title "Оновлення PDF графіка"' --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body-file .pdf-check/issue_body.md
+          else
+            gh issue create --title "Оновлення PDF графіка (ksoe.com.ua)" --body-file .pdf-check/issue_body.md
+          fi

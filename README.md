@@ -101,6 +101,12 @@ py -3 tools\update.py --backfill           # те саме + пошук t.me з�
 
 ### Автоматизація
 
+- **Щоденна перевірка офіційного PDF (ksoe.com.ua):** workflow `.github/workflows/check-pdf.yml`
+  раз на добу (о 06:00 UTC) завантажує
+  `https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf` і порівнює SHA-256
+  з `source/grafik_ekstrennih_vidkljuchen.pdf`. Якщо файл змінився — створює GitHub issue
+  з описом змін (години черг, адреси) і прикріплює новий PDF як артефакт. Локально:
+  `py -3 tools/check_source_pdf.py`.
 - **GitHub Pages (безкоштовно, без свого сервера):** запуште папку в репозиторій GitHub, у
   `Settings → Pages → Source` виберіть **GitHub Actions**. Готовий workflow
   `.github/workflows/update.yml` кожні 5 хвилин (`cron: "*/5 * * * *"` — мінімальний крок

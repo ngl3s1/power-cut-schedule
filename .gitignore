@@ -11,7 +11,8 @@ __pycache__/
 data/subscriptions.local.json
 data/subscriptions.local.json.tmp
 
-# Тимчасові файли збірки / деплою
+# Тимчасові файли перевірки PDF / збірки / деплою
+.pdf-check/
 _site/
 *.tmp
 *.temp
