@@ -102,7 +102,7 @@ py -3 tools\update.py --backfill           # те саме + пошук t.me з�
 ### Автоматизація
 
 - **Щоденна перевірка офіційного PDF (ksoe.com.ua):** workflow `.github/workflows/check-pdf.yml`
-  раз на добу (о 06:00 UTC) завантажує
+  раз на добу (о 12:00 за Києвом, 10:00 UTC) завантажує
   `https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf` і порівнює SHA-256
   з `source/grafik_ekstrennih_vidkljuchen.pdf`. Якщо файл змінився — створює GitHub issue
   з описом змін (години черг, адреси) і прикріплює новий PDF як артефакт. Локально:
