@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from extract_pdf import extract  # noqa: E402
 
 SOURCE_DIR = os.path.join(ROOT, "source")
-PDF_NAME = "grafik_ekstrennih_vidkljuchen (2).pdf"
+PDF_NAME = "grafik_ekstrennih_vidkljuchen.pdf"
 PDF_PATH = os.path.join(SOURCE_DIR, PDF_NAME)
 DATA_PATH = os.path.join(ROOT, "data", "schedule.json")
 TG_PATH = os.path.join(ROOT, "data", "telegram.json")
@@ -26,9 +26,9 @@ STYLE_PATH = os.path.join(ROOT, "src", "styles.css")
 SCRIPT_PATH = os.path.join(ROOT, "src", "app.js")
 OUT_PATH = os.path.join(ROOT, "index.html")
 
-# Коли PDF збережено / оновлено (з Telegram Desktop). Змініть разом із новим PDF.
-UPDATED_SHORT = "18.12.2026 23:36"
-UPDATED_LABEL = "18 грудня 2026, 23:36"
+# Коли PDF збережено / оновлено. Змініть разом із новим PDF.
+UPDATED_SHORT = "21.12.2026 08:01"
+UPDATED_LABEL = "21 грудня 2026, 08:01"
 
 # Якщо PDF ще не покладено в source/, беремо оригінал із Telegram Desktop.
 DOWNLOADS_PDF = os.path.join(os.path.expanduser("~"), "Downloads", "Telegram Desktop", PDF_NAME)

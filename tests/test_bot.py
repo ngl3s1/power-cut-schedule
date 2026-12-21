@@ -43,16 +43,21 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(bot.fmt_hm(st["start"]), "09:00")
         self.assertEqual(st["rem"], 300)
 
-    def test_queue_5_crosses_midnight(self):
+    def test_queue_5_updated_schedule(self):
         q = bot.find_queue(SCHEDULE, 5)
+        self.assertEqual(q["times"], ["03:00-06:00", "12:00-15:00", "21:00-24:00"])
         st = bot.status_at(q, 23 * 60 + 30)
         self.assertTrue(st["off"])
-        self.assertEqual(bot.fmt_hm(st["end"]), "01:00")
-        self.assertEqual(st["rem"], 90)
-        # 00:30 вже належить до нічного вікна 22:00–01:00
-        st = bot.status_at(q, 30)
-        self.assertTrue(st["off"])
+        self.assertEqual(bot.fmt_hm(st["end"]), "00:00")
         self.assertEqual(st["rem"], 30)
+        st = bot.status_at(q, 30)
+        self.assertFalse(st["off"])
+        self.assertEqual(bot.fmt_hm(st["start"]), "03:00")
+        self.assertEqual(st["rem"], 150)
+
+    def test_queues_4_to_6_updated_times(self):
+        self.assertEqual(bot.find_queue(SCHEDULE, 4)["times"], ["00:00-03:00", "09:00-12:00", "18:00-21:00"])
+        self.assertEqual(bot.find_queue(SCHEDULE, 6)["times"], ["06:00-09:00", "15:00-18:00"])
 
     def test_queue_3_morning_window(self):
         q = bot.find_queue(SCHEDULE, 3)
