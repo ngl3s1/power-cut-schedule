@@ -7,6 +7,10 @@ __pycache__/
 .env.*
 .vercel/
 
+# Локальні підписки бота (у продакшені — Vercel Blob)
+data/subscriptions.local.json
+data/subscriptions.local.json.tmp
+
 # Тимчасові файли збірки / деплою
 _site/
 *.tmp

@@ -40,6 +40,8 @@ BOT_COMMANDS = [
     {"command": "start", "description": "Обрати чергу та підчергу"},
     {"command": "status", "description": "Стан черги, напр. /status 3.2"},
     {"command": "address", "description": "Пошук адреси, напр. /address Соборна"},
+    {"command": "subscribe", "description": "Підписатися на сповіщення, напр. /subscribe 3.2"},
+    {"command": "unsubscribe", "description": "Відписатися від сповіщень"},
     {"command": "help", "description": "Довідка"},
 ]
 
@@ -400,11 +402,16 @@ def build_menu_keyboard(schedule: dict) -> dict:
             row = []
     if row:
         rows.append(row)
-    rows.append([{"text": "🌐 Відкрити сайт", "url": site_url()}])
+    rows.append(
+        [
+            kb_button("🔔 Мої підписки", "sub:list"),
+            {"text": "🌐 Відкрити сайт", "url": site_url()},
+        ]
+    )
     return {"inline_keyboard": rows}
 
 
-def build_view_keyboard(schedule: dict, qn: int, sub: str | None) -> dict:
+def build_view_keyboard(schedule: dict, qn: int, sub: str | None, subscribed: bool = False) -> dict:
     q = find_queue(schedule, qn)
     sub_ids = sub_ids_for(q) if q else []
     current_cb = f"v:s:{sub}" if sub else f"v:q:{qn}"
@@ -431,6 +438,11 @@ def build_view_keyboard(schedule: dict, qn: int, sub: str | None) -> dict:
     else:
         nav.append(kb_button("🔄 Оновити", current_cb))
     rows.append(nav)
+    target = target_str(qn, sub)
+    if subscribed:
+        rows.append([kb_button("🔕 Відписатися від сповіщень", f"sub:t:{target}")])
+    else:
+        rows.append([kb_button("🔔 Підписатися на відключення", f"sub:t:{target}")])
     rows.append(
         [
             kb_button("☰ Усі черги", "m"),
@@ -454,6 +466,8 @@ def welcome_text(schedule: dict, telegram: dict) -> str:
         "<b>Команди:</b>\n"
         "/status 3.2 — стан черги або підчерги\n"
         "/address Соборна — пошук адреси\n"
+        "/subscribe 3.2 — сповіщення про відключення\n"
+        "/unsubscribe — скасувати всі сповіщення\n"
         "/help — довідка"
     )
 
@@ -465,7 +479,11 @@ def help_text() -> str:
         "• /status 3 — стан черги 3 (усі підчерги)\n"
         "• /status 3.2 — стан підчерги 3.2\n"
         "• /address Соборна — знайти адресу та її чергу\n"
+        "• /subscribe 3.2 — підписатися на сповіщення (можна й кнопкою в картці черги)\n"
+        "• /unsubscribe — скасувати всі підписки (або /unsubscribe 3.2 — одну)\n"
         "• Можна просто надіслати <code>3</code>, <code>3.2</code> або назву вулиці.\n\n"
+        "Бот сповіщає про нові планові відключення з Telegram-каналів для вашої черги "
+        "та про початок/кінець відключення за графіком.\n\n"
         "Натисніть кнопку «Оновити» в картці, щоб перечитати свіжі дані з сайту."
     )
 
@@ -476,6 +494,7 @@ def build_view(
     qn: int,
     sub: str | None = None,
     now: datetime | None = None,
+    subscribed: bool = False,
 ) -> tuple[str, dict | None]:
     """Текст картки черги/підчерги + inline-клавіатура."""
     q = find_queue(schedule, qn)
@@ -490,7 +509,7 @@ def build_view(
             available = ", ".join(sub_ids_for(q)) or "—"
             return (
                 f"Не знайдено підчергу {esc(sub)} для черги {qn}. Доступні: {esc(available)}.",
-                build_view_keyboard(schedule, qn, None),
+                build_view_keyboard(schedule, qn, None, subscribed=False),
             )
         sub_obj = found[1]
 
@@ -535,7 +554,7 @@ def build_view(
     ]
     if schedule.get("meta", {}).get("updated_short"):
         lines.append(f"<i>PDF-графік оновлено {esc(schedule['meta']['updated_short'])}</i>")
-    return "\n".join(lines), build_view_keyboard(schedule, qn, sub)
+    return "\n".join(lines), build_view_keyboard(schedule, qn, sub, subscribed=subscribed)
 
 
 # --------------------------------------------------------------------------- #
@@ -735,6 +754,76 @@ def handle_message(message: dict) -> None:
         if cmd == "help":
             send_message(chat_id, help_text())
             return
+        if cmd in ("subscribe", "sub", "subscriptions", "mysubs"):
+            try:
+                schedule, telegram = get_data()
+            except Exception:  # noqa: BLE001
+                send_message(chat_id, _error_message(Exception()))
+                return
+            if args:
+                sel = validate_target(args, schedule)
+                if sel is None:
+                    send_message(
+                        chat_id,
+                        "Не вдалося розпізнати чергу. Приклад: <code>/subscribe 3</code> або <code>/subscribe 3.2</code>",
+                    )
+                    return
+                qn, sub = sel
+                try:
+                    added, _targets = toggle_subscription(chat_id, qn, sub, schedule, telegram)
+                except BlobStoreError as e:
+                    print(f"subscribe error: {e}", file=sys.stderr, flush=True)
+                    send_message(chat_id, STORAGE_ERROR_TEXT)
+                    return
+                if added:
+                    reply = (
+                        f"✅ Підписка додана: {esc(target_label(qn, sub))}.\n"
+                        "Бот сповіщатиме про нові планові відключення з Telegram і про "
+                        "початок/кінець відключення за графіком."
+                    )
+                else:
+                    reply = f"🔕 Підписку скасовано: {esc(target_label(qn, sub))}."
+                send_message(
+                    chat_id,
+                    reply,
+                    {"inline_keyboard": [[kb_button("🔔 Мої підписки", "sub:list"), kb_button("☰ Усі черги", "m")]]},
+                )
+                return
+            targets = load_chat_targets(chat_id)
+            view, kb = build_subscriptions_view(targets, schedule)
+            send_message(chat_id, view, kb)
+            return
+        if cmd in ("unsubscribe", "unsub"):
+            try:
+                schedule, _ = get_data()
+            except Exception:  # noqa: BLE001
+                send_message(chat_id, _error_message(Exception()))
+                return
+            if args:
+                sel = validate_target(args, schedule)
+                if sel is None:
+                    send_message(
+                        chat_id,
+                        "Не вдалося розпізнати чергу. Приклад: <code>/unsubscribe 3.2</code>",
+                    )
+                    return
+                qn, sub = sel
+                try:
+                    remove_subscription(chat_id, target_str(qn, sub))
+                except BlobStoreError as e:
+                    print(f"unsubscribe error: {e}", file=sys.stderr, flush=True)
+                    send_message(chat_id, STORAGE_ERROR_TEXT)
+                    return
+                send_message(chat_id, f"🔕 Підписку скасовано: {esc(target_label(qn, sub))}.")
+            else:
+                try:
+                    clear_subscriptions(chat_id)
+                except BlobStoreError as e:
+                    print(f"unsubscribe error: {e}", file=sys.stderr, flush=True)
+                    send_message(chat_id, STORAGE_ERROR_TEXT)
+                    return
+                send_message(chat_id, "🔕 Усі підписки скасовано.")
+            return
         if cmd in ("status", "s", "state"):
             try:
                 schedule, telegram = get_data()
@@ -756,7 +845,8 @@ def handle_message(message: dict) -> None:
                 )
                 return
             qn, sub = sel
-            view, kb = build_view(schedule, telegram, qn, sub)
+            subscribed = target_str(qn, sub) in load_chat_targets(chat_id)
+            view, kb = build_view(schedule, telegram, qn, sub, subscribed=subscribed)
             send_message(chat_id, view, kb)
             return
         if cmd in ("address", "addr", "search", "a"):
@@ -786,7 +876,8 @@ def handle_message(message: dict) -> None:
     sel = parse_selection(text, schedule)
     if sel is not None:
         qn, sub = sel
-        view, kb = build_view(schedule, telegram, qn, sub)
+        subscribed = target_str(qn, sub) in load_chat_targets(chat_id)
+        view, kb = build_view(schedule, telegram, qn, sub, subscribed=subscribed)
         send_message(chat_id, view, kb)
         return
     if RE_SELECTION.match(text):
@@ -803,6 +894,9 @@ def handle_message(message: dict) -> None:
 def handle_callback(callback: dict) -> None:
     cb_id = callback.get("id")
     data = str(callback.get("data") or "")
+    if data.startswith("sub:"):
+        handle_sub_callback(callback)
+        return
     msg = callback.get("message") or {}
     chat_id = (msg.get("chat") or {}).get("id")
     message_id = msg.get("message_id")
@@ -823,14 +917,17 @@ def handle_callback(callback: dict) -> None:
                 qn = int(data.split(":", 2)[2])
             except ValueError:
                 return
-            text, kb = build_view(schedule, telegram, qn, None)
+            subscribed = target_str(qn, None) in load_chat_targets(chat_id)
+            text, kb = build_view(schedule, telegram, qn, None, subscribed=subscribed)
         elif data.startswith("v:s:"):
             sub = data.split(":", 2)[2]
             found = find_sub(schedule, sub)
             if found is None:
                 text, kb = f"Не знайдено підчергу {esc(sub)}. Натисніть /start.", None
             else:
-                text, kb = build_view(schedule, telegram, int(found[0]["n"]), sub)
+                qn = int(found[0]["n"])
+                subscribed = target_str(qn, sub) in load_chat_targets(chat_id)
+                text, kb = build_view(schedule, telegram, qn, sub, subscribed=subscribed)
         else:
             return
     except Exception as e:  # noqa: BLE001
@@ -869,6 +966,639 @@ def handle_update(update: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
+#  Підписки на сповіщення (Vercel Blob, локально — файл для тестів)
+# --------------------------------------------------------------------------- #
+SUBSCRIPTIONS_PATHNAME = os.environ.get("SUBSCRIPTIONS_PATHNAME") or "power-cut-schedule/subscriptions.json"
+RE_TARGET = re.compile(r"^(\d+)(?:\.(\d+))?$")
+STORAGE_ERROR_TEXT = (
+    "⚠️ Не вдалося зберегти підписку: сховище сповіщень не налаштоване "
+    "(на Vercel потрібна змінна BLOB_READ_WRITE_TOKEN)."
+)
+
+
+class BlobStoreError(RuntimeError):
+    pass
+
+
+class BlobPreconditionError(BlobStoreError):
+    pass
+
+
+def target_str(qn: int, sub: str | None) -> str:
+    return str(sub) if sub else str(qn)
+
+
+def target_label(qn: int, sub: str | None) -> str:
+    return f"черга {qn}" if not sub else f"черга {qn} (підчерга {sub})"
+
+
+def parse_target(text: str) -> tuple[int, str | None] | None:
+    m = RE_TARGET.match(str(text or "").strip())
+    if not m:
+        return None
+    qn = int(m.group(1))
+    sub = f"{qn}.{m.group(2)}" if m.group(2) else None
+    return qn, sub
+
+
+def validate_target(text: str, schedule: dict) -> tuple[int, str | None] | None:
+    parsed = parse_target(text)
+    if parsed is None:
+        return None
+    qn, sub = parsed
+    if find_queue(schedule, qn) is None:
+        return None
+    if sub is not None:
+        found = find_sub(schedule, sub)
+        if found is None or int(found[0]["n"]) != qn:
+            return None
+    return qn, sub
+
+
+def _subscriptions_local_path() -> str:
+    return os.environ.get("SUBSCRIPTIONS_FILE") or os.path.join(ROOT, "data", "subscriptions.local.json")
+
+
+def _blob_token() -> str:
+    return (os.environ.get("BLOB_READ_WRITE_TOKEN") or "").strip()
+
+
+def _storage_is_local() -> bool:
+    return os.environ.get("BOT_LOCAL_DATA") == "1" or bool(os.environ.get("SUBSCRIPTIONS_FILE"))
+
+
+def _blob_store_id() -> str:
+    store_id = (os.environ.get("BLOB_STORE_ID") or "").strip()
+    if store_id:
+        return store_id[6:] if store_id.startswith("store_") else store_id
+    token = _blob_token()
+    prefix = "vercel_blob_rw_"
+    if token.startswith(prefix):
+        return token[len(prefix):].rsplit("_", 1)[0]
+    return ""
+
+
+def _blob_access() -> str:
+    return (os.environ.get("BLOB_ACCESS") or "private").strip().lower() or "private"
+
+
+def _blob_api_base() -> str:
+    return (os.environ.get("VERCEL_BLOB_API_URL") or "https://blob.vercel-storage.com").strip().rstrip("/")
+
+
+def _empty_subscriptions() -> dict:
+    return {"version": 1, "chats": {}}
+
+
+def _normalize_subscriptions(data) -> dict:
+    if not isinstance(data, dict):
+        return _empty_subscriptions()
+    data.setdefault("version", 1)
+    chats = data.get("chats")
+    if not isinstance(chats, dict):
+        data["chats"] = {}
+    return data
+
+
+def _read_blob_subscriptions() -> tuple[dict, str | None]:
+    token = _blob_token()
+    store_id = _blob_store_id()
+    if not token or not store_id:
+        raise BlobStoreError("не налаштовано Vercel Blob (BLOB_READ_WRITE_TOKEN)")
+    access = _blob_access()
+    path = SUBSCRIPTIONS_PATHNAME.lstrip("/")
+    host = "private" if access == "private" else "public"
+    url = f"https://{store_id}.{host}.blob.vercel-storage.com/{urllib.parse.quote(path, safe='/')}"
+    if access == "private":
+        url += "?cache=0"
+    headers = {"Authorization": f"Bearer {token}"} if access == "private" else {}
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8", "replace")
+            etag = resp.headers.get("ETag")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return _empty_subscriptions(), None
+        detail = e.read().decode("utf-8", "replace")[:300]
+        raise BlobStoreError(f"Blob GET {e.code}: {detail}") from None
+    except Exception as e:  # noqa: BLE001
+        raise BlobStoreError(f"Blob GET: {type(e).__name__}: {e}") from None
+    try:
+        data = json.loads(raw) if raw.strip() else _empty_subscriptions()
+    except Exception:  # noqa: BLE001
+        raise BlobStoreError("Blob: некоректний JSON підписок") from None
+    return _normalize_subscriptions(data), etag
+
+
+def _write_blob_subscriptions(state: dict, etag: str | None = None) -> str | None:
+    token = _blob_token()
+    store_id = _blob_store_id()
+    if not token or not store_id:
+        raise BlobStoreError("не налаштовано Vercel Blob (BLOB_READ_WRITE_TOKEN)")
+    access = _blob_access()
+    path = SUBSCRIPTIONS_PATHNAME.lstrip("/")
+    url = f"{_blob_api_base()}/?{urllib.parse.urlencode({'pathname': path})}"
+    body = json.dumps(state, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "x-api-version": "12",
+        "x-vercel-blob-access": access,
+        "x-add-random-suffix": "0",
+        "x-allow-overwrite": "1",
+        "x-content-type": "application/json",
+        "Content-Type": "application/json; charset=utf-8",
+    }
+    if etag:
+        headers["x-if-match"] = etag
+    req = urllib.request.Request(url, data=body, headers=headers, method="PUT")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        if e.code in (409, 412):
+            raise BlobPreconditionError(f"Blob PUT {e.code}: concurrent update") from None
+        detail = e.read().decode("utf-8", "replace")[:300]
+        raise BlobStoreError(f"Blob PUT {e.code}: {detail}") from None
+    except Exception as e:  # noqa: BLE001
+        raise BlobStoreError(f"Blob PUT: {type(e).__name__}: {e}") from None
+    try:
+        result = json.loads(raw) if raw.strip() else {}
+    except Exception:  # noqa: BLE001
+        result = {}
+    return result.get("etag") if isinstance(result, dict) else None
+
+
+def load_subscriptions() -> tuple[dict, str | None]:
+    if _storage_is_local():
+        path = _subscriptions_local_path()
+        if not os.path.exists(path):
+            return _empty_subscriptions(), None
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:  # noqa: BLE001
+            data = _empty_subscriptions()
+        return _normalize_subscriptions(data), None
+    return _read_blob_subscriptions()
+
+
+def save_subscriptions(state: dict, etag: str | None = None) -> str | None:
+    if _storage_is_local():
+        path = _subscriptions_local_path()
+        folder = os.path.dirname(path)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        tmp_path = path + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, path)
+        return None
+    return _write_blob_subscriptions(state, etag)
+
+
+def update_subscriptions(mutator):
+    last_exc: Exception | None = None
+    for _ in range(4):
+        state, etag = load_subscriptions()
+        result = mutator(state)
+        try:
+            save_subscriptions(state, etag)
+            return result
+        except BlobPreconditionError as e:
+            last_exc = e
+            continue
+    raise last_exc or BlobStoreError("не вдалося зберегти підписки")
+
+
+def _chat_entry(state: dict, chat_id) -> dict:
+    chats = state.setdefault("chats", {})
+    entry = chats.get(str(chat_id))
+    if not isinstance(entry, dict):
+        entry = {}
+    entry.setdefault("targets", [])
+    entry.setdefault("planned_seen", [])
+    entry.setdefault("last_status", {})
+    chats[str(chat_id)] = entry
+    return entry
+
+
+def load_chat_targets(chat_id) -> set[str]:
+    try:
+        state, _ = load_subscriptions()
+    except BlobStoreError as e:
+        print(f"subscriptions load: {e}", file=sys.stderr, flush=True)
+        return set()
+    entry = (state.get("chats") or {}).get(str(chat_id))
+    if not isinstance(entry, dict):
+        return set()
+    return {str(t) for t in (entry.get("targets") or [])}
+
+
+def applicable_plan_keys(telegram: dict, qn: int, sub: str | None, now: datetime) -> set[str]:
+    today_iso = now.date().isoformat()
+    now_min = now.hour * 60 + now.minute + now.second / 60.0
+    keys = set()
+    for msg in telegram.get("messages") or []:
+        if str(msg.get("date") or "") < today_iso:
+            continue
+        if not msg_applies(msg, qn, sub):
+            continue
+        if plan_status(msg, today_iso, now_min) == "past":
+            continue
+        keys.add(plan_key(msg))
+    return keys
+
+
+def prune_planned_seen(keys, now: datetime) -> list[str]:
+    cutoff = (now.date() - timedelta(days=2)).isoformat()
+    out = sorted({str(k) for k in keys if isinstance(k, str) and k[:10] >= cutoff})
+    return out[-200:]
+
+
+def toggle_subscription(
+    chat_id,
+    qn: int,
+    sub: str | None,
+    schedule: dict,
+    telegram: dict,
+    now: datetime | None = None,
+) -> tuple[bool, list[str]]:
+    now = now or datetime.now(KYIV)
+    target = target_str(qn, sub)
+
+    def mutate(state: dict):
+        entry = _chat_entry(state, chat_id)
+        if target in entry["targets"]:
+            entry["targets"] = [t for t in entry["targets"] if t != target]
+            added = False
+        else:
+            entry["targets"] = sorted(set(entry["targets"]) | {target})
+            added = True
+            seen = set(entry.get("planned_seen") or [])
+            seen.update(applicable_plan_keys(telegram, qn, sub, now))
+            entry["planned_seen"] = prune_planned_seen(seen, now)
+            q = find_queue(schedule, qn)
+            if q is not None:
+                now_min = now.hour * 60 + now.minute + now.second / 60.0
+                st = status_at(q, now_min)
+                entry.setdefault("last_status", {})[str(qn)] = "off" if st["off"] else "on"
+        entry["updated_at"] = now.isoformat()
+        targets = list(entry.get("targets") or [])
+        if not targets:
+            state.get("chats", {}).pop(str(chat_id), None)
+        return added, targets
+
+    return update_subscriptions(mutate)
+
+
+def remove_subscription(chat_id, target: str, now: datetime | None = None) -> list[str]:
+    now = now or datetime.now(KYIV)
+
+    def mutate(state: dict):
+        chats = state.get("chats") or {}
+        entry = chats.get(str(chat_id))
+        if not isinstance(entry, dict):
+            return []
+        entry["targets"] = [t for t in (entry.get("targets") or []) if str(t) != str(target)]
+        entry["updated_at"] = now.isoformat()
+        targets = list(entry["targets"])
+        if not targets:
+            chats.pop(str(chat_id), None)
+        return targets
+
+    return update_subscriptions(mutate)
+
+
+def clear_subscriptions(chat_id) -> None:
+    def mutate(state: dict):
+        (state.get("chats") or {}).pop(str(chat_id), None)
+
+    update_subscriptions(mutate)
+
+
+def build_subscriptions_view(targets, schedule: dict) -> tuple[str, dict]:
+    valid: list[tuple[str, int, str | None]] = []
+    for target in sorted({str(t) for t in targets}):
+        parsed = validate_target(target, schedule)
+        if parsed is not None:
+            valid.append((target, parsed[0], parsed[1]))
+    lines = ["<b>🔔 Мої підписки</b>"]
+    if not valid:
+        lines.append(
+            "\nПідписок поки немає. Відкрийте чергу (Наприклад /status 3.2) і натисніть "
+            "«🔔 Підписатися на відключення» або надішліть <code>/subscribe 3.2</code>."
+        )
+    else:
+        lines.append(
+            "\nБот сповіщатиме про нові планові відключення з Telegram-каналів "
+            "і про початок/кінець відключення за графіком:"
+        )
+        for _, qn, sub in valid:
+            lines.append(f"• {esc(target_label(qn, sub))}")
+    rows = []
+    for target, qn, sub in valid:
+        rows.append([kb_button(f"🔕 Відписатися: {target_label(qn, sub)}", f"sub:r:{target}")])
+    rows.append([kb_button("☰ Усі черги", "m")])
+    return "\n".join(lines), {"inline_keyboard": rows}
+
+
+# --------------------------------------------------------------------------- #
+#  Сповіщення підписників
+# --------------------------------------------------------------------------- #
+def chat_id_for_api(chat_id):
+    text = str(chat_id)
+    return int(text) if text.lstrip("-").isdigit() else chat_id
+
+
+def notification_keyboard(qn: int, sub: str | None) -> dict:
+    cb = f"v:s:{sub}" if sub else f"v:q:{qn}"
+    return {
+        "inline_keyboard": [
+            [
+                kb_button("📊 Відкрити графік", cb),
+                {"text": "🌐 Сайт", "url": site_url(qn, sub)},
+            ]
+        ]
+    }
+
+
+def format_plan_notification(
+    telegram: dict,
+    group: dict,
+    qn: int,
+    sub: str | None,
+    now: datetime,
+    status: str,
+) -> str:
+    msg = group["msg"]
+    today = now.date()
+    today_iso = today.isoformat()
+    tomorrow_iso = (today + timedelta(days=1)).isoformat()
+    date = str(msg.get("date") or "")
+    if date == today_iso:
+        when = "сьогодні"
+    elif date == tomorrow_iso:
+        when = "завтра"
+    elif "-" in date:
+        when = ".".join(reversed(date.split("-")[1:]))
+    else:
+        when = date
+    tag = {"now": "триває зараз", "next": "заплановано", "future": "заплановано"}.get(status, "заплановано")
+    titles = channel_titles(telegram)
+    links = []
+    for src in group.get("sources") or []:
+        username = str(src.get("channel") or "")
+        title = short_channel_title(titles.get(username, username), username)
+        url = plan_link(src)
+        if url:
+            links.append(f'<a href="{html.escape(url, quote=True)}">{html.escape(title)}</a>')
+        else:
+            links.append(html.escape(title))
+    target = f"Черга {qn}" + (f" · підчерга {esc(sub)}" if sub else "")
+    lines = [
+        "🔔 <b>Нове планове відключення</b>",
+        target,
+        f"📅 <b>{when}</b>, <b>{esc(str(msg.get('start')))}–{esc(str(msg.get('end')))}</b> — {tag}",
+    ]
+    if links:
+        lines.append("🔗 " + ", ".join(links))
+    return "\n".join(lines)
+
+
+def format_schedule_notification(
+    q: dict,
+    qn: int,
+    subs: list[str | None],
+    st: dict,
+    now: datetime,
+    cur: str,
+) -> str:
+    now_min = now.hour * 60 + now.minute + now.second / 60.0
+    next_day = (now_min + st["rem"]) >= (1440 - 1e-6)
+    sub_names = sorted({s for s in subs if s})
+    if sub_names and len(sub_names) == len(subs):
+        header = f"<b>Черга {qn} · підчерга {esc(', '.join(sub_names))}</b>"
+    else:
+        header = f"<b>Черга {qn}</b>"
+    if cur == "off":
+        lines = [
+            "🔴 <b>Світло зникло (за графіком)</b>",
+            header,
+            f"Без світла до <b>{fmt_hm(st['end'])}</b>"
+            + (" (завтра)" if next_day else "")
+            + f" — залишилось {dur_text(st['rem'])}",
+        ]
+    else:
+        lines = [
+            "🟢 <b>Світло повернулося (за графіком)</b>",
+            header,
+            f"Світло є. Наступне відключення о <b>{fmt_hm(st['start'])}</b>"
+            + (" (завтра)" if next_day else "")
+            + f" — через {dur_text(st['rem'])}",
+        ]
+    lines.append(f"<i>Час київський · зараз {now.strftime('%H:%M')}</i>")
+    return "\n".join(lines)
+
+
+def notify_planned(chat_id, entry: dict, schedule: dict, telegram: dict, now: datetime) -> int:
+    sent = 0
+    seen = {str(k) for k in (entry.get("planned_seen") or [])}
+    messages = telegram.get("messages") or []
+    today_iso = now.date().isoformat()
+    max_iso = (now.date() + timedelta(days=7)).isoformat()
+    now_min = now.hour * 60 + now.minute + now.second / 60.0
+    api_chat_id = chat_id_for_api(chat_id)
+    for target in sorted({str(t) for t in (entry.get("targets") or [])}):
+        parsed = parse_target(target)
+        if parsed is None:
+            continue
+        qn, sub = parsed
+        if find_queue(schedule, qn) is None:
+            continue
+        dates = sorted(
+            {
+                str(m.get("date") or "")
+                for m in messages
+                if today_iso <= str(m.get("date") or "") <= max_iso and msg_applies(m, qn, sub)
+            }
+        )
+        for date in dates:
+            for group in group_planned(messages, date, qn, sub):
+                key = group["key"]
+                if key in seen:
+                    continue
+                status = plan_status(group["msg"], today_iso, now_min)
+                if status == "past":
+                    seen.add(key)
+                    continue
+                text = format_plan_notification(telegram, group, qn, sub, now, status)
+                try:
+                    send_message(api_chat_id, text, notification_keyboard(qn, sub))
+                except Exception as e:  # noqa: BLE001
+                    print(f"notify planned {chat_id}: {e}", file=sys.stderr, flush=True)
+                    continue
+                seen.add(key)
+                sent += 1
+    entry["planned_seen"] = prune_planned_seen(seen, now)
+    return sent
+
+
+def notify_schedule(chat_id, entry: dict, schedule: dict, now: datetime) -> int:
+    targets = entry.get("targets") or []
+    if not targets:
+        return 0
+    by_q: dict[int, list[str | None]] = {}
+    for target in targets:
+        parsed = parse_target(str(target))
+        if parsed is None:
+            continue
+        qn, sub = parsed
+        if find_queue(schedule, qn) is None:
+            continue
+        by_q.setdefault(qn, []).append(sub)
+    last = entry.setdefault("last_status", {})
+    now_min = now.hour * 60 + now.minute + now.second / 60.0
+    api_chat_id = chat_id_for_api(chat_id)
+    sent = 0
+    for qn in sorted(by_q):
+        q = find_queue(schedule, qn)
+        if q is None:
+            continue
+        st = status_at(q, now_min)
+        cur = "off" if st["off"] else "on"
+        prev = last.get(str(qn))
+        last[str(qn)] = cur
+        if prev is None or prev == cur:
+            continue
+        subs = by_q[qn]
+        sub_for_cb = subs[0] if len(subs) == 1 else None
+        text = format_schedule_notification(q, qn, subs, st, now, cur)
+        try:
+            send_message(api_chat_id, text, notification_keyboard(qn, sub_for_cb))
+        except Exception as e:  # noqa: BLE001
+            print(f"notify schedule {chat_id}: {e}", file=sys.stderr, flush=True)
+            last[str(qn)] = prev
+            continue
+        sent += 1
+    return sent
+
+
+def run_notifications(now: datetime | None = None) -> dict:
+    now = now or datetime.now(KYIV)
+    schedule, telegram = get_data(force_refresh=True)
+    state, etag = load_subscriptions()
+    chats = state.get("chats") or {}
+    planned_total = 0
+    schedule_total = 0
+    errors: list[str] = []
+    active_chats = {cid: entry for cid, entry in chats.items() if isinstance(entry, dict) and entry.get("targets")}
+    for chat_id, entry in active_chats.items():
+        try:
+            planned_total += notify_planned(chat_id, entry, schedule, telegram, now)
+            schedule_total += notify_schedule(chat_id, entry, schedule, now)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{chat_id}: {e}")
+            print(f"notify {chat_id}: {e}", file=sys.stderr, flush=True)
+    if active_chats:
+        try:
+            save_subscriptions(state, etag)
+        except BlobPreconditionError:
+            latest, latest_etag = load_subscriptions()
+            for chat_id, entry in active_chats.items():
+                target_entry = _chat_entry(latest, chat_id)
+                merged = set(target_entry.get("planned_seen") or []) | set(entry.get("planned_seen") or [])
+                target_entry["planned_seen"] = prune_planned_seen(merged, now)
+                target_entry.setdefault("last_status", {}).update(entry.get("last_status") or {})
+            save_subscriptions(latest, latest_etag)
+    return {
+        "ok": True,
+        "chats": len(active_chats),
+        "planned": planned_total,
+        "schedule": schedule_total,
+        "errors": errors,
+    }
+
+
+def handle_sub_callback(callback: dict) -> None:
+    cb_id = callback.get("id")
+    data = str(callback.get("data") or "")
+    msg = callback.get("message") or {}
+    chat_id = (msg.get("chat") or {}).get("id")
+    message_id = msg.get("message_id")
+    answer_text = ""
+    text = None
+    kb = None
+    try:
+        schedule, telegram = get_data()
+        if data == "sub:list":
+            targets = load_chat_targets(chat_id) if chat_id is not None else set()
+            text, kb = build_subscriptions_view(targets, schedule)
+            answer_text = "Мої підписки"
+        elif data.startswith("sub:t:"):
+            raw_target = data.split(":", 2)[2]
+            parsed = validate_target(raw_target, schedule)
+            if parsed is None or chat_id is None:
+                answer_text = "Невідома черга"
+            else:
+                qn, sub = parsed
+                added, _targets = toggle_subscription(chat_id, qn, sub, schedule, telegram)
+                answer_text = "✅ Підписка додана" if added else "🔕 Підписку скасовано"
+                text, kb = build_view(schedule, telegram, qn, sub, subscribed=added)
+        elif data.startswith("sub:r:"):
+            raw_target = data.split(":", 2)[2]
+            parsed = validate_target(raw_target, schedule)
+            if chat_id is not None and parsed is not None:
+                targets = remove_subscription(chat_id, raw_target)
+                answer_text = "🔕 Підписку скасовано"
+            else:
+                targets = load_chat_targets(chat_id) if chat_id is not None else set()
+                answer_text = "Підписку скасовано"
+            text, kb = build_subscriptions_view(targets, schedule)
+        else:
+            return
+    except BlobStoreError as e:
+        print(f"subscription error: {e}", file=sys.stderr, flush=True)
+        answer_text = "⚠️ Сховище підписок не налаштоване"
+        text = STORAGE_ERROR_TEXT
+        kb = {"inline_keyboard": [[kb_button("☰ Усі черги", "m")]]}
+    except Exception as e:  # noqa: BLE001
+        print(f"subscription callback error: {e}", file=sys.stderr, flush=True)
+        answer_text = "⚠️ Помилка"
+        text = "😔 Не вдалося виконати дію. Спробуйте ще раз."
+        kb = {"inline_keyboard": [[kb_button("☰ Усі черги", "m")]]}
+
+    if cb_id:
+        payload = {"callback_query_id": cb_id}
+        if answer_text:
+            payload["text"] = answer_text
+        try:
+            api_call("answerCallbackQuery", payload)
+        except TelegramError as e:
+            print(f"answerCallbackQuery: {e}", file=sys.stderr, flush=True)
+    if chat_id is None or text is None:
+        return
+    if message_id is not None:
+        payload = {
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        if kb:
+            payload["reply_markup"] = kb
+        try:
+            api_call("editMessageText", payload)
+            return
+        except TelegramError as e:
+            if "message is not modified" in str(e):
+                return
+            print(f"editMessageText: {e}; надсилаю нове повідомлення", file=sys.stderr, flush=True)
+    send_message(chat_id, text, kb)
+
+
+# --------------------------------------------------------------------------- #
 #  Vercel webhook handler (файл api/telegram.py -> /api/telegram)
 # --------------------------------------------------------------------------- #
 class handler(BaseHTTPRequestHandler):
@@ -887,6 +1617,24 @@ class handler(BaseHTTPRequestHandler):
         self._send(200, "Power cut schedule bot is running")
 
     def do_POST(self):  # noqa: N802
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path or "").query)
+        if (query.get("action") or [""])[0] == "notify":
+            notify_secret = (os.environ.get("NOTIFY_SECRET") or "").strip()
+            if notify_secret:
+                got = self.headers.get("X-Notify-Secret", "")
+                if not hmac.compare_digest(got, notify_secret):
+                    self._send(401, "unauthorized")
+                    return
+            try:
+                summary = run_notifications()
+            except Exception as e:  # noqa: BLE001
+                print(f"notify error: {e}", file=sys.stderr, flush=True)
+                body = json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False)
+                self._send(500, body, "application/json; charset=utf-8")
+                return
+            self._send(200, json.dumps(summary, ensure_ascii=False), "application/json; charset=utf-8")
+            return
+
         secret = (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()
         if secret:
             got = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
