@@ -2,6 +2,11 @@
 __pycache__/
 *.py[cod]
 
+# Секрети та Vercel
+.env
+.env.*
+.vercel/
+
 # Тимчасові файли збірки / деплою
 _site/
 *.tmp
