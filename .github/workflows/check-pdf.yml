@@ -4,7 +4,8 @@ name: Перевірка офіційного PDF графіка (ksoe.com.ua)
 # Якщо змінився — створює (або коментує) GitHub issue з описом змін і прикріплює новий PDF.
 on:
   schedule:
-    - cron: "0 10 * * *"   # щодня о 12:00 за Києвом (10:00 UTC у зимовий час)
+    - cron: "0 10 * * *"   # 12:00 за Києвом у зимовий час (UTC+2)
+    - cron: "0 11 * * *"   # 12:00 за Києвом у літній час (UTC+3)
   workflow_dispatch:
 
 permissions:
@@ -15,22 +16,36 @@ jobs:
   check-pdf:
     runs-on: ubuntu-latest
     steps:
+      - name: Перевірити, що зараз 12:00 за Києвом
+        id: time
+        run: |
+          if [ "$(TZ=Europe/Kyiv date +%H)" = "12" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Зараз не 12:00 за Києвом — пропускаю."
+          fi
+
       - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch' || steps.time.outputs.run == 'true'
 
       - uses: actions/setup-python@v5
+        if: github.event_name == 'workflow_dispatch' || steps.time.outputs.run == 'true'
         with:
           python-version: "3.12"
 
       - name: Залежності
+        if: github.event_name == 'workflow_dispatch' || steps.time.outputs.run == 'true'
         run: pip install pymupdf
 
       - name: Перевірити PDF на ksoe.com.ua
         id: check
+        if: github.event_name == 'workflow_dispatch' || steps.time.outputs.run == 'true'
         continue-on-error: true
         run: python tools/check_source_pdf.py
 
       - name: Завантажити новий PDF як артефакт
-        if: steps.check.outputs.changed == 'true'
+        if: (github.event_name == 'workflow_dispatch' || steps.time.outputs.run == 'true') && steps.check.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: grafik-ekstrennih-vidkljuchen-new
@@ -38,7 +53,7 @@ jobs:
           retention-days: 30
 
       - name: Створити issue, якщо PDF змінився
-        if: steps.check.outputs.changed == 'true'
+        if: (github.event_name == 'workflow_dispatch' || steps.time.outputs.run == 'true') && steps.check.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
