@@ -456,13 +456,15 @@ def welcome_text(schedule: dict, telegram: dict) -> str:
     meta = schedule.get("meta") or {}
     updated = meta.get("updated_label") or meta.get("updated_short") or "—"
     tg_updated = telegram.get("fetched_label") or "—"
+    date_part, _, time_part = str(tg_updated).partition(" ")
+    tg_when = f"{esc(date_part)} о {esc(time_part)}" if time_part else esc(tg_updated)
     return (
         "👋 <b>Бот графіка відключень світла</b>\n"
         "Херсонський енерговузол\n\n"
         "Оберіть чергу кнопками нижче — покажу, чи є світло зараз, графік на добу "
         "й планові відключення з Telegram.\n\n"
         f"🗓 Графік оновлено: {esc(updated)}\n"
-        f"📡 Останнє планове сповіщення отримано о {esc(tg_updated)}\n\n"
+        f"📡 Останнє сповіщення про планові відключення отримано {tg_when}\n\n"
         "<b>Команди:</b>\n"
         "/status 3.2 — стан черги або підчерги\n"
         "/address Соборна — пошук адреси\n"
