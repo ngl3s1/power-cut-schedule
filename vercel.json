@@ -2,7 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/telegram.py": {
-      "includeFiles": "data/**"
+      "includeFiles": ["data/**", "tools/monitor_telegram.py"]
+    }
+  },
+  "schedules": {
+    "telegram-notify": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/telegram",
+      "requestMethod": "POST"
     }
   }
 }

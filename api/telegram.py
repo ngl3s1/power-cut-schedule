@@ -266,8 +266,16 @@ def msg_queues_key(msg: dict) -> str:
     return ";".join(sorted(parts))
 
 
+def _norm_plan_time(value) -> str:
+    text = str(value or "").strip()
+    return "00:" + text[3:] if text.startswith("24:") else text
+
+
 def plan_key(msg: dict) -> str:
-    return f"{msg.get('date')}|{msg.get('start')}|{msg.get('end')}|{msg_queues_key(msg)}"
+    return (
+        f"{msg.get('date')}|{_norm_plan_time(msg.get('start'))}|"
+        f"{_norm_plan_time(msg.get('end'))}|{msg_queues_key(msg)}"
+    )
 
 
 def plan_status(msg: dict, today: str, now_min: float) -> str:
@@ -1486,9 +1494,67 @@ def notify_schedule(chat_id, entry: dict, schedule: dict, now: datetime) -> int:
     return sent
 
 
+def fetch_fresh_telegram(base: dict | None = None) -> dict:
+    """Читає свіжі повідомлення каналів напряму з t.me (щоб не чекати GitHub Actions)."""
+    if os.environ.get("BOT_LOCAL_DATA") == "1":
+        return base or {}
+    try:
+        tools_dir = os.path.join(ROOT, "tools")
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import monitor_telegram as mon  # noqa: PLC0415
+    except Exception as e:  # noqa: BLE001
+        print(f"fresh telegram import: {e}", file=sys.stderr, flush=True)
+        return base or {}
+    base = base or {}
+    channels: list[str] = []
+    for ch in base.get("channels") or []:
+        username = ch.get("username") if isinstance(ch, dict) else None
+        if username and username not in channels:
+            channels.append(str(username))
+    for username in getattr(mon, "DEFAULT_CHANNELS", []):
+        if username not in channels:
+            channels.append(username)
+    if not channels:
+        return base
+    merged: dict[tuple[str, int], dict] = {}
+    for m in base.get("messages") or []:
+        if isinstance(m, dict) and m.get("id") is not None and m.get("channel"):
+            merged[(str(m["channel"]), int(m["id"]))] = m
+    got_any = False
+    for username in channels:
+        try:
+            _info, raw = mon.fetch_channel(username, backfill=False)
+        except Exception as e:  # noqa: BLE001
+            print(f"fresh telegram @{username}: {e}", file=sys.stderr, flush=True)
+            continue
+        got_any = True
+        for mid, raw_msg in raw.items():
+            parsed = mon.parse_message(raw_msg, username)
+            if parsed:
+                merged[(username, int(mid))] = parsed
+    if not got_any:
+        return base
+    messages = sorted(
+        merged.values(),
+        key=lambda m: (
+            str(m.get("date") or ""),
+            str(m.get("start") or ""),
+            str(m.get("channel") or ""),
+            int(m.get("id") or 0),
+        ),
+    )
+    out = dict(base)
+    out["messages"] = messages
+    return out
+
+
 def run_notifications(now: datetime | None = None) -> dict:
     now = now or datetime.now(KYIV)
     schedule, telegram = get_data(force_refresh=True)
+    live_telegram = fetch_fresh_telegram(telegram if isinstance(telegram, dict) else {})
+    if live_telegram:
+        telegram = live_telegram
     state, etag = load_subscriptions()
     chats = state.get("chats") or {}
     planned_total = 0
@@ -1620,11 +1686,33 @@ class handler(BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: N802
         query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path or "").query)
-        if (query.get("action") or [""])[0] == "notify":
+        action = (query.get("action") or [""])[0]
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length) if length > 0 else b""
+            update = json.loads(raw.decode("utf-8")) if raw else {}
+        except Exception as e:  # noqa: BLE001
+            print(f"bad update: {e}", file=sys.stderr, flush=True)
+            self._send(400, "bad request")
+            return
+
+        # Сповіщення: явний action=notify, порожній POST або виклик Vercel Schedules.
+        ua = str(self.headers.get("User-Agent") or "").lower()
+        is_cron = "vercel-cron" in ua or bool(self.headers.get("X-Vercel-Cron"))
+        if action == "notify" or not update or is_cron:
             notify_secret = (os.environ.get("NOTIFY_SECRET") or "").strip()
-            if notify_secret:
-                got = self.headers.get("X-Notify-Secret", "")
-                if not hmac.compare_digest(got, notify_secret):
+            cron_secret = (os.environ.get("CRON_SECRET") or "").strip()
+            if notify_secret or cron_secret:
+                got_notify = self.headers.get("X-Notify-Secret", "")
+                got_auth = self.headers.get("Authorization", "")
+                ok = (
+                    bool(notify_secret)
+                    and hmac.compare_digest(got_notify, notify_secret)
+                ) or (
+                    bool(cron_secret)
+                    and hmac.compare_digest(got_auth, f"Bearer {cron_secret}")
+                )
+                if not ok:
                     self._send(401, "unauthorized")
                     return
             try:
@@ -1643,15 +1731,6 @@ class handler(BaseHTTPRequestHandler):
             if not hmac.compare_digest(got, secret):
                 self._send(401, "unauthorized")
                 return
-
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(length) if length > 0 else b""
-            update = json.loads(raw.decode("utf-8")) if raw else {}
-        except Exception as e:  # noqa: BLE001
-            print(f"bad update: {e}", file=sys.stderr, flush=True)
-            self._send(400, "bad request")
-            return
 
         try:
             handle_update(update)

@@ -39,18 +39,23 @@
    **Add a read-write token env var to this connection** — зʼявиться `BLOB_READ_WRITE_TOKEN`.
    (Якщо store публічний, додай також `BLOB_ACCESS=public`; за замовчуванням — `private`.)
 2. Зроби **Redeploy** останнього деплою, щоб змінні оточення застосувалися.
-3. Сповіщення запускаються з GitHub Actions (`.github/workflows/update.yml`, job `notify`)
-   після кожного оновлення сайту — раз на ~5 хвилин. Для ручного запуску:
+3. Сповіщення запускаються **Vercel Schedules** (`vercel.json` → `schedules.telegram-notify`,
+   кожні 15 хвилин, POST на `/api/telegram`). GitHub Actions cron для цього більше не
+   використовується як основний — у грудні 2026 він сильно затримується. Ендпоінт сам читає
+   свіжі повідомлення обох Telegram-каналів напряму з `t.me/s/...` (не чекаючи перезбірки
+   сайту), тому нові планові відключення приходять навіть якщо GitHub Pages оновився пізніше.
+   Для ручного запуску:
 
    ```powershell
    curl.exe -X POST "https://power-cut-schedule-9q98.vercel.app/api/telegram?action=notify" `
      -H "Content-Type: application/json" --data "{}"
    ```
 
-   За бажанням можна захистити ендпоінт: додай `NOTIFY_SECRET` у Vercel (Production) і
-   такий самий секрет `NOTIFY_SECRET` у GitHub → Settings → Secrets → Actions; workflow
-   передасть його в заголовку `X-Notify-Secret`. Якщо `NOTIFY_SECRET` не заданий на
-   Vercel, ендпоінт відкритий (але повторні виклики не дублюють сповіщення).
+   За бажанням можна захистити ендпоінт: додай `CRON_SECRET` у Vercel (Production) —
+   Vercel Schedules сам передасть `Authorization: Bearer <CRON_SECRET>`; або `NOTIFY_SECRET`
+   у Vercel + такий самий секрет `NOTIFY_SECRET` у GitHub → Settings → Secrets → Actions
+   (заголовок `X-Notify-Secret`). Якщо жоден секрет не заданий, ендпоінт відкритий, але
+   повторні виклики не дублюють сповіщення.
 
 Локально для тестів (`BOT_LOCAL_DATA=1` або заданий `SUBSCRIPTIONS_FILE`) підписки
 зберігаються у `data/subscriptions.local.json`, який не комітиться.
