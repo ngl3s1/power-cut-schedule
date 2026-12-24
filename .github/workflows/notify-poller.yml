@@ -1,10 +1,9 @@
 name: Telegram notification poller
 
-# Vercel Schedules on the Hobby plan only run every 15 minutes and add up to
-# 15 minutes of jitter, while GitHub's 5-minute cron is often delayed even more.
-# This job stays alive for several hours and calls the protected notify endpoint
-# once a minute. Scheduled runs replace the pending run, so the next poller
-# starts as soon as the current one finishes.
+# Runs continuously for ~5.5 hours. Every minute it checks the PDF schedule for
+# state transitions and the public Telegram channels for new posts, and only then
+# calls the protected notify endpoint. This keeps Neon compute mostly asleep while
+# still delivering notifications within about a minute.
 
 on:
   schedule:
@@ -23,17 +22,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
-      - name: Call notify endpoint every minute
+      - uses: actions/checkout@v4
+        with:
+          ref: tg-bot
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Poll schedule transitions and Telegram channels
         env:
           NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
           NOTIFY_URL: ${{ vars.NOTIFY_URL || 'https://power-cut-schedule-9q98.vercel.app/api/telegram?action=notify' }}
-        run: |
-          set -u
-          deadline=$(( $(date +%s) + 330 * 60 ))
-          while [ "$(date +%s)" -lt "$deadline" ]; do
-            curl -sS --max-time 45 -o /dev/null -X POST "$NOTIFY_URL" \
-              -H "Content-Type: application/json" \
-              -H "x-notify-secret: ${NOTIFY_SECRET}" \
-              --data '{}' || true
-            sleep 60
-          done
+        run: python tools/notify_poller.py

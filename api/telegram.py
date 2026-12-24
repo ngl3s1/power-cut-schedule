@@ -1139,6 +1139,88 @@ def _write_blob_subscriptions(state: dict, etag: str | None = None) -> str | Non
     return result.get("etag") if isinstance(result, dict) else None
 
 
+def _pg_url() -> str:
+    return (os.environ.get("SUBS_DATABASE_URL") or "").strip()
+
+
+_pg_ready = False
+_PG_TABLE = "power_cut_subscriptions"
+
+
+def _pg_ensure(cur) -> None:
+    global _pg_ready
+    if not _pg_ready:
+        cur.execute(
+            f"CREATE TABLE IF NOT EXISTS {_PG_TABLE} ("
+            "id text PRIMARY KEY, data jsonb NOT NULL, version bigint NOT NULL DEFAULT 1)"
+        )
+        _pg_ready = True
+
+
+def _read_pg_subscriptions() -> tuple[dict, str | None]:
+    url = _pg_url()
+    if not url:
+        raise BlobStoreError("не налаштовано сховище підписок (SUBS_DATABASE_URL)")
+    try:
+        import psycopg  # noqa: PLC0415
+
+        with psycopg.connect(url, connect_timeout=10) as conn:
+            with conn.cursor() as cur:
+                _pg_ensure(cur)
+                cur.execute(f"SELECT data, version FROM {_PG_TABLE} WHERE id = %s", ("subscriptions",))
+                row = cur.fetchone()
+            conn.commit()
+    except Exception as e:  # noqa: BLE001
+        raise BlobStoreError(f"Postgres GET: {type(e).__name__}: {str(e)[:200]}") from None
+    if not row:
+        return _empty_subscriptions(), None
+    data, version = row
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except Exception:  # noqa: BLE001
+            data = _empty_subscriptions()
+    return _normalize_subscriptions(data), str(version)
+
+
+def _write_pg_subscriptions(state: dict, etag: str | None = None) -> str | None:
+    url = _pg_url()
+    if not url:
+        raise BlobStoreError("не налаштовано сховище підписок (SUBS_DATABASE_URL)")
+    payload = json.dumps(state, ensure_ascii=False, separators=(",", ":"))
+    try:
+        import psycopg  # noqa: PLC0415
+
+        with psycopg.connect(url, connect_timeout=10) as conn:
+            with conn.cursor() as cur:
+                _pg_ensure(cur)
+                if etag is None:
+                    cur.execute(
+                        f"INSERT INTO {_PG_TABLE} (id, data, version) VALUES ('subscriptions', %s::jsonb, 1) "
+                        "ON CONFLICT (id) DO NOTHING RETURNING version",
+                        (payload,),
+                    )
+                else:
+                    try:
+                        version = int(etag)
+                    except (TypeError, ValueError):
+                        raise BlobPreconditionError("Postgres: некоректна версія стану") from None
+                    cur.execute(
+                        f"UPDATE {_PG_TABLE} SET data = %s::jsonb, version = version + 1 "
+                        "WHERE id = 'subscriptions' AND version = %s RETURNING version",
+                        (payload, version),
+                    )
+                row = cur.fetchone()
+            conn.commit()
+    except BlobPreconditionError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise BlobStoreError(f"Postgres PUT: {type(e).__name__}: {str(e)[:200]}") from None
+    if not row:
+        raise BlobPreconditionError("Postgres: concurrent update")
+    return str(row[0])
+
+
 def load_subscriptions() -> tuple[dict, str | None]:
     if _storage_is_local():
         path = _subscriptions_local_path()
@@ -1150,6 +1232,8 @@ def load_subscriptions() -> tuple[dict, str | None]:
         except Exception:  # noqa: BLE001
             data = _empty_subscriptions()
         return _normalize_subscriptions(data), None
+    if _pg_url():
+        return _read_pg_subscriptions()
     return _read_blob_subscriptions()
 
 
@@ -1164,6 +1248,8 @@ def save_subscriptions(state: dict, etag: str | None = None) -> str | None:
             json.dump(state, f, ensure_ascii=False, indent=2)
         os.replace(tmp_path, path)
         return None
+    if _pg_url():
+        return _write_pg_subscriptions(state, etag)
     return _write_blob_subscriptions(state, etag)
 
 
@@ -1556,6 +1642,7 @@ def run_notifications(now: datetime | None = None) -> dict:
     if live_telegram:
         telegram = live_telegram
     state, etag = load_subscriptions()
+    before_state = json.dumps(state, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     chats = state.get("chats") or {}
     planned_total = 0
     schedule_total = 0
@@ -1568,12 +1655,16 @@ def run_notifications(now: datetime | None = None) -> dict:
         except Exception as e:  # noqa: BLE001
             errors.append(f"{chat_id}: {e}")
             print(f"notify {chat_id}: {e}", file=sys.stderr, flush=True)
-    if active_chats:
+    after_state = json.dumps(state, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    if active_chats and after_state != before_state:
         try:
             save_subscriptions(state, etag)
         except BlobPreconditionError:
             latest, latest_etag = load_subscriptions()
             for chat_id, entry in active_chats.items():
+                existing = (latest.get("chats") or {}).get(str(chat_id))
+                if not isinstance(existing, dict):
+                    continue  # підписку вже скасовано — не повертаємо
                 target_entry = _chat_entry(latest, chat_id)
                 merged = set(target_entry.get("planned_seen") or []) | set(entry.get("planned_seen") or [])
                 target_entry["planned_seen"] = prune_planned_seen(merged, now)

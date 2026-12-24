@@ -4,12 +4,5 @@
     "api/telegram.py": {
       "includeFiles": "{data/**,tools/monitor_telegram.py}"
     }
-  },
-  "schedules": {
-    "telegram-notify": {
-      "schedule": "*/15 * * * *",
-      "path": "/api/telegram",
-      "requestMethod": "POST"
-    }
   }
 }
