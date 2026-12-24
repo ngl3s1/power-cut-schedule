@@ -31,31 +31,27 @@
 - **за графіком** — коли за PDF-графіком світло зникає або повертається (перехід
   стану «є світло» ↔ «без світла»).
 
-Підписки зберігаються у **Vercel Blob** (файл `power-cut-schedule/subscriptions.json`),
-бо serverless-функція не має постійного диска. Щоб увімкнути:
+Підписки зберігаються у **Neon Postgres** (інтеграція Vercel `power-cut-subs-db`,
+змінна оточення `SUBS_DATABASE_URL`; таблиця `power_cut_subscriptions` створюється
+автоматично). Старий Vercel Blob більше не використовується: на Hobby він має ліміт
+2 000 записів/місяць, і щохвилинні оновлення його вичерпали.
 
-1. Vercel → проєкт → **Storage** → створити **Blob** store (рекомендовано **Private**) і
-   підключити його до проєкту. У налаштуваннях підключення обовʼязково познач
-   **Add a read-write token env var to this connection** — зʼявиться `BLOB_READ_WRITE_TOKEN`.
-   (Якщо store публічний, додай також `BLOB_ACCESS=public`; за замовчуванням — `private`.)
-2. Зроби **Redeploy** останнього деплою, щоб змінні оточення застосувалися.
-3. Сповіщення запускаються **Vercel Schedules** (`vercel.json` → `schedules.telegram-notify`,
-   кожні 15 хвилин, POST на `/api/telegram`). GitHub Actions cron для цього більше не
-   використовується як основний — у грудні 2026 він сильно затримується. Ендпоінт сам читає
-   свіжі повідомлення обох Telegram-каналів напряму з `t.me/s/...` (не чекаючи перезбірки
-   сайту), тому нові планові відключення приходять навіть якщо GitHub Pages оновився пізніше.
-   Для ручного запуску:
+Сповіщення запускає workflow **`.github/workflows/notify-poller.yml`** (гілка `main`
+запускає код із `tg-bot`): він працює безперервно по ~5.5 години й раз на хвилину
+перевіряє зміни стану черг за PDF та нові пости в `t.me/s/...`. Endpoint
+`/api/telegram?action=notify` викликається лише коли є подія (або на старті), тому
+база Neon більшу частину часу спить і не витрачає безкоштовні compute-години.
 
-   ```powershell
-   curl.exe -X POST "https://power-cut-schedule-9q98.vercel.app/api/telegram?action=notify" `
-     -H "Content-Type: application/json" --data "{}"
-   ```
+Для ручного запуску перевірки:
 
-   За бажанням можна захистити ендпоінт: додай `CRON_SECRET` у Vercel (Production) —
-   Vercel Schedules сам передасть `Authorization: Bearer <CRON_SECRET>`; або `NOTIFY_SECRET`
-   у Vercel + такий самий секрет `NOTIFY_SECRET` у GitHub → Settings → Secrets → Actions
-   (заголовок `X-Notify-Secret`). Якщо жоден секрет не заданий, ендпоінт відкритий, але
-   повторні виклики не дублюють сповіщення.
+```powershell
+curl.exe -X POST "https://power-cut-schedule-9q98.vercel.app/api/telegram?action=notify" `
+  -H "Content-Type: application/json" -H "x-notify-secret: <NOTIFY_SECRET>" --data "{}"
+```
+
+Ендпоінт захищений: у Vercel Production задані `NOTIFY_SECRET` і `CRON_SECRET`, а в
+GitHub → Settings → Secrets → Actions — `NOTIFY_SECRET` (workflow передає його в
+заголовку `X-Notify-Secret`). Без правильного секрету — `401`.
 
 Локально для тестів (`BOT_LOCAL_DATA=1` або заданий `SUBSCRIPTIONS_FILE`) підписки
 зберігаються у `data/subscriptions.local.json`, який не комітиться.
