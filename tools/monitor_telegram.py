@@ -42,11 +42,11 @@ KYIV = ZoneInfo("Europe/Kyiv")
 CHANNEL_DEFAULTS = {
     "yaroslavshanko": {
         "title": "Шанько Ярослав - Офіційна сторінка",
-        "queries": ["планується", "відключення"],
+        "queries": ["планується", "відключення", "електропостачання"],
     },
     "kherson_resident_news": {
         "title": "Херсонець 🇺🇦",
-        "queries": ["планируется", "отключение"],
+        "queries": ["планируется", "отключение", "электроснабжение"],
     },
 }
 
@@ -258,11 +258,71 @@ def parse_resident_fields(text: str, post_date):
     return {"date": target, "start": start, "end": end, "queues": queues}
 
 
-PARSERS = (parse_official_fields, parse_resident_fields)
+RE_EMERGENCY_HOURS = re.compile(
+    r"найближчих\s+(\d{1,2})\s*(?:[-–—]\s*(\d{1,2})\s*)?(?:год\w*|час\w*)",
+    re.IGNORECASE,
+)
+RE_EMERGENCY_HOURS_FALLBACK = re.compile(
+    r"(?:протягом|впродовж|в\s+течение)\s+(\d{1,2})\s*(?:[-–—]\s*(\d{1,2})\s*)?(?:год\w*|час\w*)",
+    re.IGNORECASE,
+)
+
+
+def _hours_label_uk(n: int) -> str:
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        return "година"
+    if 2 <= n % 10 <= 4 and not (12 <= n % 100 <= 14):
+        return "години"
+    return "годин"
+
+
+def parse_emergency_fields(text: str, post_date):
+    """Аварійні повідомлення на кшталт «Протягом найближчих 3-4 годин частина Херсона
+    залишатиметься без електропостачання. Наразі фахівці проводять відновлювальні роботи»."""
+    low = text.lower()
+    outage = (
+        "без електропостачання" in low
+        or "без електроенергії" in low
+        or "без электроснабжения" in low
+        or "без электроэнергии" in low
+    )
+    if not outage:
+        return None
+    md = RE_EMERGENCY_HOURS.search(text) or RE_EMERGENCY_HOURS_FALLBACK.search(text)
+    if not md:
+        return None
+    lo = int(md.group(1))
+    hi = int(md.group(2)) if md.group(2) else lo
+    if not (1 <= lo <= 48 and 1 <= hi <= 48):
+        return None
+    if hi < lo:
+        lo, hi = hi, lo
+    if hi == lo:
+        duration_label = f"{lo} {_hours_label_uk(lo)}"
+    else:
+        duration_label = f"{lo}–{hi} {_hours_label_uk(hi)}"
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    summary = lines[0] if lines else text.strip()
+    summary = re.sub(r"^[\W_]+", "", summary).strip()
+    return {
+        "date": post_date,
+        "start": "",
+        "end": "",
+        "queues": [],
+        "kind": "emergency",
+        "summary": summary,
+        "duration_min": lo,
+        "duration_max": hi,
+        "duration_label": duration_label,
+    }
+
+
+PARSERS = (parse_official_fields, parse_resident_fields, parse_emergency_fields)
 
 
 def parse_message(msg: dict, username: str) -> dict | None:
-    """Повертає запис про планове відключення або None, якщо пост не підходить."""
+    """Повертає запис про планове/аварійне відключення або None, якщо пост не підходить."""
     text = msg.get("text", "")
     if not msg.get("dt") or not text:
         return None
@@ -295,6 +355,11 @@ def parse_message(msg: dict, username: str) -> dict | None:
         "end": fields["end"],
         "queues": fields["queues"],
         "text": text,
+        **{
+            k: fields[k]
+            for k in ("kind", "summary", "duration_min", "duration_max", "duration_label")
+            if k in fields
+        },
     }
 
 
@@ -407,6 +472,9 @@ def update(data_path: str, channels: list[str], backfill: bool = False) -> dict:
               f"нових: {len(new_keys)}, оновлених: {len(changed_keys)}; в архіві {in_archive}", flush=True)
         for k in new_keys:
             m = existing[k]
+            if m.get("kind") == "emergency":
+                print(f"  + {k[1]}: {m['date']} — аварійне повідомлення ({m.get('duration_label', '')})", flush=True)
+                continue
             qs = ", ".join(f"{q['n']} ({', '.join(q['subs']) or 'усі'})" for q in m["queues"])
             print(f"  + {k[1]}: {m['date']} {m['start']}–{m['end']} — черги {qs}", flush=True)
         for k in changed_keys:
