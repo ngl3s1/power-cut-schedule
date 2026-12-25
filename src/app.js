@@ -86,15 +86,23 @@
   function tgOf(m) {
     return tgByUser[m.channel] || { username: m.channel || tgDefaultUser, title: m.channel || tgDefaultUser, url: 'https://t.me/' + (m.channel || tgDefaultUser) };
   }
-  var tgMessages = (Array.isArray(TG.messages) ? TG.messages : []).map(function (m) {
-    var a = toMin(m.start || '00:00'), b = toMin(m.end || '00:00');
-    if (b <= a) b += 1440;
+  function tgPubMs(iso) { if (!iso) return 0; var v = Date.parse(iso); return isNaN(v) ? 0 : v; }
+  var tgAll = (Array.isArray(TG.messages) ? TG.messages : []).map(function (m) {
+    var em = m.kind === 'emergency';
+    var a = em ? 0 : toMin(m.start || '00:00'), b = em ? 0 : toMin(m.end || '00:00');
+    if (!em && b <= a) b += 1440;
     return {
+      emergency: em,
       channel: m.channel || tgDefaultUser, id: m.id, url: m.url || '', date: m.date || '', start: m.start || '', end: m.end || '', a: a, b: b,
       queues: (m.queues || []).map(function (q) { return { n: Number(q.n), subs: Array.isArray(q.subs) ? q.subs.slice() : [] }; }),
-      pubLabel: m.published_label || '', pubHhmm: m.published_hhmm || '', pubDate: m.published_date || ''
+      pubLabel: m.published_label || '', pubHhmm: m.published_hhmm || '', pubDate: m.published_date || '',
+      pubIso: m.published_kyiv || m.published_utc || '', pubMs: tgPubMs(m.published_kyiv || m.published_utc),
+      summary: m.summary || '', durationLabel: m.duration_label || '',
+      durationMin: Number(m.duration_min) || 3, durationMax: Number(m.duration_max || m.duration_min) || 4
     };
-  }).filter(function (m) { return m.date && m.start && m.end && m.queues.length; });
+  });
+  var tgMessages = tgAll.filter(function (m) { return !m.emergency && m.date && m.start && m.end && m.queues.length; });
+  var tgEmergency = tgAll.filter(function (m) { return m.emergency && m.date; });
 
   function isoParts(iso) { var p = String(iso).split('-'); return { y: Number(p[0]), m: Number(p[1]), d: Number(p[2]) }; }
   function kyivToday(d) {
@@ -152,6 +160,39 @@
     return false;
   }
   function isMineMsg(m) { return msgApplies(m, state.queue, state.sub); }
+  function emergencyEndMs(m) {
+    var pub = m.pubMs || Date.parse((m.pubDate || '') + 'T' + (m.pubHhmm || '00:00') + ':00+02:00');
+    return (isNaN(pub) ? 0 : pub) + (m.durationMax || 4) * 3600000;
+  }
+  function emergencyActive(m, d) { d = d || now; return emergencyEndMs(m) > d.getTime(); }
+  function emergencyUntilLabel(m) {
+    var d = new Date(emergencyEndMs(m));
+    try {
+      return new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+    } catch (e) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  }
+  function emergencyVisible(today, d) {
+    d = d || now;
+    return tgEmergency.filter(function (m) { return m.date >= today || emergencyActive(m, d); });
+  }
+  function emergencySummaryText(m) { return m.summary || 'Частина Херсона залишається без електропостачання'; }
+  function emergencyListHtml(today) {
+    var list = emergencyVisible(today, now).slice().sort(function (a, b) { return (b.pubMs || 0) - (a.pubMs || 0); });
+    if (!list.length) return '';
+    return '<div class="emergency-list">' + list.map(function (m) {
+      var active = emergencyActive(m, now);
+      var ch = tgOf(m);
+      var until = active ? ' · орієнтовно до ' + emergencyUntilLabel(m) : ' · орієнтовний час минув';
+      return '<article class="emergency-card' + (active ? ' is-active' : '') + '">' +
+        '<div class="emergency-head"><span class="emergency-ico" aria-hidden="true">⚡</span><b class="emergency-title">Аварійне відключення</b>' +
+          '<span class="pstatus ' + (active ? 'is-now' : 'is-past') + '">' + (active ? 'діє зараз' : 'орієнтовно завершилось') + '</span></div>' +
+        '<p class="emergency-text">' + esc(emergencySummaryText(m)) + '</p>' +
+        '<p class="emergency-meta">⏱ Орієнтовно ' + esc(m.durationLabel || (m.durationMin + '–' + m.durationMax + ' години')) + until +
+          ' · опубліковано ' + esc(m.pubLabel || '') + ' · <a class="pitem-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">' +
+          esc(tgShortTitle(ch)) + ' ↗</a></p>' +
+      '</article>';
+    }).join('') + '</div>';
+  }
   function barSpans(m, cls, close) {
     var segs = m.b > 1440 ? [[m.a, 1440], [0, m.b - 1440]] : [[m.a, m.b]];
     return segs.map(function (sg) {
@@ -482,6 +523,15 @@
       }
     }
 
+    var activeEmerg = emergencyVisible(today, now).filter(function (m) { return emergencyActive(m, now); });
+    if (activeEmerg.length) {
+      var eone = activeEmerg[0];
+      planRow = '<div class="hero-emergency"><span class="hero-emergency-ico" aria-hidden="true">⚡</span><span><b>' +
+        esc(emergencySummaryText(eone)) + '</b> <small>орієнтовно до ' + esc(emergencyUntilLabel(eone)) + '</small>' +
+        (eone.url ? ' <a href="' + esc(eone.url) + '" target="_blank" rel="noopener">джерело ↗</a>' : '') +
+        (activeEmerg.length > 1 ? ' <small>+ ще ' + (activeEmerg.length - 1) + '</small>' : '') + '</span></div>' + planRow;
+    }
+
     el.hero.className = 'hero card ' + (st.off ? 'is-off' : 'is-on') + (live ? ' is-live' : ' is-preview');
     el.hero.innerHTML =
       '<div class="hero-top">' +
@@ -706,7 +756,7 @@
     var today = kyivToday(now);
     var live = state.preview === null;
     var t = shownMin();
-    if (!tgMessages.length) {
+    if (!tgMessages.length && !tgEmergency.length) {
       if (dateEl) dateEl.textContent = 'Планові відключення';
       bodyEl.innerHTML = '<div class="plan-empty"><b>Даних поки немає</b><span>Моніторинг каналів ще не додав жодного повідомлення про планові відключення.</span></div>';
       return;
@@ -719,7 +769,7 @@
     var prevArc = bodyEl.querySelector('#planArchive');
     var arcOpen = prevArc ? prevArc.open : null;
 
-    var html = '';
+    var html = emergencyListHtml(today);
     if (upcomingGroups.length) {
       var activeGroups = groupPlanned(tgMessages.filter(function (m) { return m.date === today && planStatus(m, today, t) === 'now'; }));
       if (activeGroups.length) {
@@ -764,9 +814,12 @@
     var today = kyivToday(now);
     var t = shownMin();
     var parts = [today, state.preview === null ? 'L' : 'P' + state.preview, state.queue, state.sub || '',
-      tgMessages.length, TG.fetched_label || ''];
+      tgMessages.length, tgEmergency.length, TG.fetched_label || ''];
     tgMessages.forEach(function (m) {
       if (m.date >= today) parts.push(m.id + ':' + planStatus(m, today, t));
+    });
+    tgEmergency.forEach(function (m) {
+      if (m.date >= today || emergencyActive(m, now)) parts.push('e' + m.id + ':' + (emergencyActive(m, now) ? 1 : 0));
     });
     return parts.join('|');
   }
@@ -777,7 +830,8 @@
     var wins = q.ranges.map(function (r) { return winStateCls(r, t); }).join(',');
     var today = kyivToday(now);
     var plans = heroPlanGroups(today).map(function (g) { return g.key + ':' + planStatus(g.m, today, t) + ':' + g.sources.length; }).join(',');
-    return [today, state.queue, state.sub || '', st.off ? 1 : 0, fmt(change), nextDay ? 1 : 0, fmt(Math.floor(t)), wins, plans, tgMessages.length].join('|');
+    var emerg = emergencyVisible(today, now).map(function (m) { return m.id + ':' + (emergencyActive(m, now) ? 1 : 0); }).join(',');
+    return [today, state.queue, state.sub || '', st.off ? 1 : 0, fmt(change), nextDay ? 1 : 0, fmt(Math.floor(t)), wins, plans, tgMessages.length, emerg].join('|');
   }
 
   // ------------------------------------------------------------------ дії

@@ -585,6 +585,44 @@ svg { display: block; }
 .plan-alert-src { font-weight: 600; color: var(--plan-ink); }
 .plan-alert > span { min-width: 0; }
 
+/* Аварійні повідомлення з Telegram (без прив'язки до черг) */
+.emergency-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.emergency-card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px 12px; border-radius: 16px;
+  background: var(--red-soft); border: 1.5px solid rgba(223, 50, 38, .45);
+}
+.emergency-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.emergency-ico {
+  flex: none; width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--red); color: #fff; font-size: 13px;
+}
+.emergency-title {
+  font-size: 12.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--red);
+}
+.emergency-text { font-size: 15.5px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.emergency-meta { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.emergency-meta .pitem-link { display: inline; }
+.emergency-card .pstatus.is-now { background: var(--red-pill); color: #fff; }
+.emergency-card .pstatus.is-past { border-color: var(--line); color: var(--mut); background: var(--card); }
+
+.hero-emergency {
+  display: flex; align-items: flex-start; gap: 9px;
+  margin-top: 12px; padding: 10px 13px; border-radius: 14px;
+  background: var(--red-soft); border: 1.5px solid rgba(223, 50, 38, .45);
+  font-size: 13.5px; line-height: 1.45; color: var(--ink);
+}
+.hero-emergency-ico {
+  flex: none; width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--red); color: #fff; font-size: 12px;
+}
+.hero-emergency b { font-weight: 800; }
+.hero-emergency small { display: inline; color: var(--ink-2); font-size: 12px; }
+.hero-emergency a { color: var(--red); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.hero-emergency a:hover { text-decoration: underline; }
+
 .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 .pitem {
   display: flex; flex-direction: column; gap: 10px;

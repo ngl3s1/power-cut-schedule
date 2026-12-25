@@ -337,6 +337,100 @@ def plan_link(msg: dict) -> str:
     return url
 
 
+def msg_is_emergency(msg: dict) -> bool:
+    return str(msg.get("kind") or "") == "emergency"
+
+
+def emergency_published(msg: dict) -> datetime | None:
+    raw = str(msg.get("published_kyiv") or msg.get("published_utc") or "").strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=KYIV)
+    return dt.astimezone(KYIV)
+
+
+def emergency_end(msg: dict) -> datetime | None:
+    pub = emergency_published(msg)
+    if pub is None:
+        return None
+    try:
+        hours = int(msg.get("duration_max") or msg.get("duration_min") or 4)
+    except (TypeError, ValueError):
+        hours = 4
+    return pub + timedelta(hours=max(1, hours))
+
+
+def emergency_active(msg: dict, now: datetime) -> bool:
+    end = emergency_end(msg)
+    return end is not None and now <= end
+
+
+def emergency_duration_label(msg: dict) -> str:
+    label = str(msg.get("duration_label") or "").strip()
+    if label:
+        return label
+    lo = msg.get("duration_min") or 3
+    hi = msg.get("duration_max") or lo
+    return f"{lo}–{hi} години" if str(lo) != str(hi) else f"{lo} години"
+
+
+def emergency_summary(msg: dict) -> str:
+    text = str(msg.get("summary") or "").strip()
+    if not text:
+        for line in str(msg.get("text") or "").splitlines():
+            line = line.strip()
+            if line:
+                text = re.sub(r"^[\W_]+", "", line).strip()
+                break
+    return text or "Частина Херсона залишається без електропостачання"
+
+
+def _emergency_links(msg: dict, telegram: dict) -> list[str]:
+    titles = channel_titles(telegram)
+    username = str(msg.get("channel") or "")
+    title = short_channel_title(titles.get(username, username), username)
+    url = plan_link(msg)
+    if url:
+        return [f'<a href="{html.escape(url, quote=True)}">{html.escape(title)}</a>']
+    return [html.escape(title)]
+
+
+def format_emergency_section(telegram: dict, now: datetime | None = None) -> list[str]:
+    now = now or datetime.now(KYIV)
+    today_iso = now.date().isoformat()
+    messages = [
+        m
+        for m in (telegram.get("messages") or [])
+        if msg_is_emergency(m)
+        and (str(m.get("date") or "") >= today_iso or emergency_active(m, now))
+    ]
+    if not messages:
+        return []
+    messages.sort(
+        key=lambda m: (
+            str(m.get("published_kyiv") or m.get("published_utc") or ""),
+            int(m.get("id") or 0),
+        ),
+        reverse=True,
+    )
+    lines = ["<b>🚨 Аварійні повідомлення (Telegram)</b>"]
+    for m in messages[:3]:
+        end = emergency_end(m)
+        status = "діє зараз" if emergency_active(m, now) else "орієнтовно завершилось"
+        until = f" (до {end.strftime('%H:%M')})" if end is not None and emergency_active(m, now) else ""
+        lines.append(f"• <b>{status}</b> · {html.escape(emergency_summary(m))}")
+        lines.append(
+            f"  ⏱ Орієнтовно {html.escape(emergency_duration_label(m))}{until} · "
+            + ", ".join(_emergency_links(m, telegram))
+        )
+    return lines
+
+
 def format_planned_section(telegram: dict, qn: int, sub: str | None, now: datetime) -> list[str]:
     today = now.date()
     today_iso = today.isoformat()
@@ -466,20 +560,32 @@ def welcome_text(schedule: dict, telegram: dict) -> str:
     tg_updated = telegram.get("fetched_label") or "—"
     date_part, _, time_part = str(tg_updated).partition(" ")
     tg_when = f"{esc(date_part)} о {esc(time_part)}" if time_part else esc(tg_updated)
-    return (
-        "👋 <b>Бот графіка відключень світла</b>\n"
-        "Херсонський енерговузол\n\n"
+    emergency_lines = format_emergency_section(telegram)
+    lines = [
+        "👋 <b>Бот графіка відключень світла</b>",
+        "Херсонський енерговузол",
+        "",
         "Оберіть чергу кнопками нижче — покажу, чи є світло зараз, графік на добу "
-        "й планові відключення з Telegram.\n\n"
-        f"🗓 Графік оновлено: {esc(updated)}\n"
-        f"📡 Останнє сповіщення про планові відключення отримано {tg_when}\n\n"
-        "<b>Команди:</b>\n"
-        "/status 3.2 — стан черги або підчерги\n"
-        "/address Соборна — пошук адреси\n"
-        "/subscribe 3.2 — сповіщення про відключення\n"
-        "/unsubscribe — скасувати всі сповіщення\n"
-        "/help — довідка"
+        "й планові відключення з Telegram.",
+        "",
+    ]
+    if emergency_lines:
+        lines.extend(emergency_lines)
+        lines.append("")
+    lines.extend(
+        [
+            f"🗓 Графік оновлено: {esc(updated)}",
+            f"📡 Останнє сповіщення про планові відключення отримано {tg_when}",
+            "",
+            "<b>Команди:</b>",
+            "/status 3.2 — стан черги або підчерги",
+            "/address Соборна — пошук адреси",
+            "/subscribe 3.2 — сповіщення про відключення",
+            "/unsubscribe — скасувати всі сповіщення",
+            "/help — довідка",
+        ]
     )
+    return "\n".join(lines)
 
 
 def help_text() -> str:
@@ -492,8 +598,8 @@ def help_text() -> str:
         "• /subscribe 3.2 — підписатися на сповіщення (можна й кнопкою в картці черги)\n"
         "• /unsubscribe — скасувати всі підписки (або /unsubscribe 3.2 — одну)\n"
         "• Можна просто надіслати <code>3</code>, <code>3.2</code> або назву вулиці.\n\n"
-        "Бот сповіщає про нові планові відключення з Telegram-каналів для вашої черги "
-        "та про початок/кінець відключення за графіком.\n\n"
+        "Бот сповіщає про нові планові відключення з Telegram-каналів для вашої черги, "
+        "про аварійні повідомлення про відключення та про початок/кінець відключення за графіком.\n\n"
         "Натисніть кнопку «Оновити» в картці, щоб перечитати свіжі дані з сайту."
     )
 
@@ -550,18 +656,25 @@ def build_view(
 
     ranges = parse_ranges(q)
     sched_lines = [f"• {esc(r['label'])}" for r in ranges] or ["• —"]
+    emergency_lines = format_emergency_section(telegram, now)
 
     lines = [
         header,
         state_line,
         "",
-        "<b>📋 Графік на добу (без світла):</b>",
-        *sched_lines,
-        "",
-        *format_planned_section(telegram, qn, sub, now),
-        "",
-        f"<i>Час київський · зараз {now.strftime('%H:%M')}</i>",
     ]
+    if emergency_lines:
+        lines.extend([*emergency_lines, ""])
+    lines.extend(
+        [
+            "<b>📋 Графік на добу (без світла):</b>",
+            *sched_lines,
+            "",
+            *format_planned_section(telegram, qn, sub, now),
+            "",
+            f"<i>Час київський · зараз {now.strftime('%H:%M')}</i>",
+        ]
+    )
     if schedule.get("meta", {}).get("updated_short"):
         lines.append(f"<i>PDF-графік оновлено {esc(schedule['meta']['updated_short'])}</i>")
     return "\n".join(lines), build_view_keyboard(schedule, qn, sub, subscribed=subscribed)
@@ -788,8 +901,8 @@ def handle_message(message: dict) -> None:
                 if added:
                     reply = (
                         f"✅ Підписка додана: {esc(target_label(qn, sub))}.\n"
-                        "Бот сповіщатиме про нові планові відключення з Telegram і про "
-                        "початок/кінець відключення за графіком."
+                        "Бот сповіщатиме про нові планові відключення з Telegram, аварійні "
+                        "повідомлення та про початок/кінець відключення за графіком."
                     )
                 else:
                     reply = f"🔕 Підписку скасовано: {esc(target_label(qn, sub))}."
@@ -1580,6 +1693,56 @@ def notify_schedule(chat_id, entry: dict, schedule: dict, now: datetime) -> int:
     return sent
 
 
+def emergency_notification_key(msg: dict) -> str:
+    summary = re.sub(r"\s+", " ", emergency_summary(msg).casefold()).strip()
+    return f"{msg.get('date') or ''}|emergency|{summary}|{msg.get('duration_label') or ''}"
+
+
+def format_emergency_notification(msg: dict, telegram: dict, now: datetime) -> tuple[str, dict | None]:
+    end = emergency_end(msg)
+    links = _emergency_links(msg, telegram)
+    lines = [
+        "🚨 <b>Аварійне відключення електроенергії</b>",
+        html.escape(emergency_summary(msg)),
+        "",
+        f"⏱ Орієнтовно {html.escape(emergency_duration_label(msg))}"
+        + (f" (до {end.strftime('%H:%M')})" if end is not None else ""),
+    ]
+    if links:
+        lines.append("🔗 " + ", ".join(links))
+    pub = str(msg.get("published_label") or "").strip()
+    if pub:
+        lines.append(f"<i>Опубліковано {html.escape(pub)}</i>")
+    url = plan_link(msg)
+    kb = {"inline_keyboard": [[{"text": "Повідомлення в Telegram ↗", "url": url}]]} if url else None
+    return "\n".join(lines), kb
+
+
+def notify_emergency(chat_id, entry: dict, telegram: dict, now: datetime) -> int:
+    sent = 0
+    seen = {str(k) for k in (entry.get("planned_seen") or [])}
+    messages = [m for m in (telegram.get("messages") or []) if msg_is_emergency(m)]
+    messages.sort(key=lambda m: (str(m.get("date") or ""), int(m.get("id") or 0)))
+    api_chat_id = chat_id_for_api(chat_id)
+    for m in messages:
+        key = emergency_notification_key(m)
+        if key in seen:
+            continue
+        if not emergency_active(m, now):
+            seen.add(key)
+            continue
+        text, kb = format_emergency_notification(m, telegram, now)
+        try:
+            send_message(api_chat_id, text, kb)
+        except Exception as e:  # noqa: BLE001
+            print(f"notify emergency {chat_id}: {e}", file=sys.stderr, flush=True)
+            continue
+        seen.add(key)
+        sent += 1
+    entry["planned_seen"] = prune_planned_seen(seen, now)
+    return sent
+
+
 def fetch_fresh_telegram(base: dict | None = None) -> dict:
     """Читає свіжі повідомлення каналів напряму з t.me (щоб не чекати GitHub Actions)."""
     if os.environ.get("BOT_LOCAL_DATA") == "1":
@@ -1646,12 +1809,14 @@ def run_notifications(now: datetime | None = None) -> dict:
     chats = state.get("chats") or {}
     planned_total = 0
     schedule_total = 0
+    emergency_total = 0
     errors: list[str] = []
     active_chats = {cid: entry for cid, entry in chats.items() if isinstance(entry, dict) and entry.get("targets")}
     for chat_id, entry in active_chats.items():
         try:
             planned_total += notify_planned(chat_id, entry, schedule, telegram, now)
             schedule_total += notify_schedule(chat_id, entry, schedule, now)
+            emergency_total += notify_emergency(chat_id, entry, telegram, now)
         except Exception as e:  # noqa: BLE001
             errors.append(f"{chat_id}: {e}")
             print(f"notify {chat_id}: {e}", file=sys.stderr, flush=True)
@@ -1675,6 +1840,7 @@ def run_notifications(now: datetime | None = None) -> dict:
         "chats": len(active_chats),
         "planned": planned_total,
         "schedule": schedule_total,
+        "emergency": emergency_total,
         "errors": errors,
     }
 
